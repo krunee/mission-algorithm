@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Algorithm : ภารกิจพิชิตปัญหา</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandPink: '#FF7EB3',
+                        brandBlue: '#4DB8FF',
+                        brandYellow: '#FFD166',
+                        brandGreen: '#06D6A0',
+                        brandPurple: '#9D4EDD',
+                    },
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* ซ่อน scrollbar ของเบราว์เซอร์ เพื่อให้ฟีลแอปพลิเคชันมือถือแท้ๆ */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+        html, body {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+            font-family: 'Prompt', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fbcfe8 100%);
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* ปุ่มสไตล์ 3 มิติเด้งแบบ Duolingo */
+        .btn-duo-primary {
+            position: relative;
+            background-color: #4DB8FF;
+            border-bottom: 5px solid #2395E1;
+            transition: all 0.1s ease;
+        }
+        .btn-duo-primary:active {
+            border-bottom-width: 0px;
+            margin-top: 5px;
+            transform: translateY(5px);
+        }
+
+        .btn-duo-success {
+            position: relative;
+            background-color: #06D6A0;
+            border-bottom: 5px solid #04a57b;
+            transition: all 0.1s ease;
+        }
+        .btn-duo-success:active {
+            border-bottom-width: 0px;
+            margin-top: 5px;
+            transform: translateY(5px);
+        }
+
+        .btn-duo-pink {
+            position: relative;
+            background-color: #FF7EB3;
+            border-bottom: 5px solid #d4598d;
+            transition: all 0.1s ease;
+        }
+        .btn-duo-pink:active {
+            border-bottom-width: 0px;
+            margin-top: 5px;
+            transform: translateY(5px);
+        }
+
+        .btn-duo-yellow {
+            position: relative;
+            background-color: #FFD166;
+            border-bottom: 5px solid #dca420;
+            transition: all 0.1s ease;
+        }
+        .btn-duo-yellow:active {
+            border-bottom-width: 0px;
+            margin-top: 5px;
+            transform: translateY(5px);
+        }
+
+        .btn-duo-purple {
+            position: relative;
+            background-color: #9D4EDD;
+            border-bottom: 5px solid #7331ab;
+            transition: all 0.1s ease;
+        }
+        .btn-duo-purple:active {
+            border-bottom-width: 0px;
+            margin-top: 5px;
+            transform: translateY(5px);
+        }
+
+        /* เอฟเฟกต์ลอยแบบ Pixar 3D */
+        .float-animation {
+            animation: float 4s ease-in-out infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(2deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        .bounce-animation {
+            animation: bounce 0.6s ease infinite alternate;
+        }
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-6px); }
+        }
+
+        /* Glassmorphism Card Style */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        }
+
+        /* หน้าเกียรติบัตรสำหรับสั่งพิมพ์ */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-certificate-area, #printable-certificate-area * {
+                visibility: visible;
+            }
+            #printable-certificate-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100vw;
+                height: 100vh;
+                margin: 0;
+                padding: 0;
+                box-shadow: none !important;
+                border: none !important;
+                background: white !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen relative p-2 sm:p-4 bg-slate-900 overflow-hidden">
+
+    <!-- เสียงเอฟเฟกต์เบื้องต้น (สร้างผ่าน Web Audio API เพื่อหลีกเลี่ยงการพึ่งพาไฟล์ภายนอก) -->
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, type, duration) {
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type || 'sine';
+                osc.frequency.value = freq;
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {}
+        }
+        function playSuccessSound() {
+            playTone(523.25, 'triangle', 0.15); // C5
+            setTimeout(() => playTone(659.25, 'triangle', 0.15), 100); // E5
+            setTimeout(() => playTone(783.99, 'triangle', 0.3), 200); // G5
+        }
+        function playErrorSound() {
+            playTone(220, 'sawtooth', 0.2); // A3
+            setTimeout(() => playTone(147, 'sawtooth', 0.3), 150); // D3
+        }
+        function playTapSound() {
+            playTone(880, 'sine', 0.05); // A5
+        }
+    </script>
+
+    <!-- CONTAINER กลางขนาดจำลองมือถือ/แท็บเล็ตหรูหรา -->
+    <div class="w-full max-w-lg h-[92vh] sm:h-[88vh] rounded-3xl overflow-hidden relative shadow-2xl flex flex-col glass-card border-4 border-white/60">
+
+        <!-- ==================== 1. หน้าจอใส่รหัสเปิดเกม (Splash & Passcode) ==================== -->
+        <div id="screen-splash" class="absolute inset-0 flex flex-col justify-between p-6 bg-gradient-to-b from-blue-100 via-pink-100 to-yellow-100 text-center z-50">
+            <div></div>
+            <div class="flex flex-col items-center">
+                <!-- โลโก้หุ่นยนต์ AI น่ารักเด้งได้ -->
+                <div class="w-36 h-36 bg-gradient-to-br from-brandBlue to-brandPurple rounded-full p-1 shadow-lg float-animation relative">
+                    <div class="w-full h-full bg-white rounded-full flex items-center justify-center overflow-hidden">
+                        <!-- วาดหุ่นยนต์สไตล์ Pixar 3D ด้วย SVG -->
+                        <svg viewBox="0 0 100 100" class="w-24 h-24">
+                            <defs>
+                                <linearGradient id="robotGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#4DB8FF" />
+                                    <stop offset="100%" stop-color="#9D4EDD" />
+                                </linearGradient>
+                            </defs>
+                            <!-- เสาอากาศ -->
+                            <circle cx="50" cy="15" r="5" fill="#FF7EB3" />
+                            <line x1="50" y1="15" x2="50" y2="28" stroke="#FF7EB3" stroke-width="4" />
+                            <!-- หัวหุ่นยนต์ -->
+                            <rect x="25" y="28" width="50" height="42" rx="15" fill="url(#robotGrad)" />
+                            <!-- หน้าจอแก้มชมพู -->
+                            <rect x="32" y="35" width="36" height="20" rx="6" fill="#1e1b4b" />
+                            <circle cx="41" cy="45" r="4" fill="#06D6A0" />
+                            <circle cx="59" cy="45" r="4" fill="#06D6A0" />
+                            <ellipse cx="50" cy="51" rx="5" ry="2" fill="#FF7EB3" />
+                            <!-- มือ/หู -->
+                            <circle cx="20" cy="49" r="6" fill="#FFD166" />
+                            <circle cx="80" cy="49" r="6" fill="#FFD166" />
+                            <!-- ตัวฐานและล้อ -->
+                            <rect x="35" y="70" width="30" height="12" rx="4" fill="#9D4EDD" />
+                            <circle cx="42" cy="84" r="5" fill="#475569" />
+                            <circle cx="58" cy="84" r="5" fill="#475569" />
+                        </svg>
+                    </div>
+                </div>
+                <h1 class="text-3xl font-extrabold text-slate-800 mt-6 tracking-wide drop-shadow-sm">
+                    Mission <span class="text-brandPurple">Algorithm</span>
+                </h1>
+                <p class="text-sm font-semibold text-slate-500 mt-1">ภารกิจพิชิตปัญหาฉบับอัจฉริยะรุ่นเยาว์</p>
+            </div>
+
+            <!-- กล่องกรอกรหัสเปิดเกม -->
+            <div class="w-full max-w-xs mx-auto mb-10">
+                <label class="block text-xs font-bold text-slate-600 mb-2">รหัสผ่านเปิดเกมจากคุณครู (Default: 2026)</label>
+                <div class="flex items-center gap-2">
+                    <input type="password" id="passcode-input" placeholder="กรอกรหัสผ่าน 4 หลัก" class="w-full px-4 py-3 rounded-2xl text-center text-xl font-bold tracking-widest border-2 border-brandBlue focus:outline-none focus:ring-4 focus:ring-blue-200 shadow-inner bg-white/90">
+                    <button onclick="checkPasscode()" class="btn-duo-primary text-white font-extrabold px-6 py-3 rounded-2xl flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-right text-lg"></i>
+                    </button>
+                </div>
+                <p id="passcode-error" class="text-xs font-bold text-brandPink mt-2 hidden">❌ รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้งนะ!</p>
+            </div>
+
+            <!-- ปุ่มครูซ่อนอยู่มุมขวา -->
+            <div class="flex justify-between items-center text-xs text-slate-400">
+                <span>v1.5.0 Premium Edition</span>
+                <button onclick="showTeacherLogin()" class="hover:text-brandPurple transition duration-150 font-bold opacity-60">
+                    <i class="fa-solid fa-chalkboard-user mr-1"></i>สำหรับคุณครู
+                </button>
+            </div>
+        </div>
+
+
+        <!-- ==================== 2. หน้าจอลงทะเบียนนักเรียน (Student Registration) ==================== -->
+        <div id="screen-register" class="absolute inset-0 flex flex-col justify-between p-6 bg-gradient-to-b from-blue-50 to-purple-50 text-center z-40 hidden">
+            <div class="flex justify-between items-center">
+                <span class="text-xs bg-slate-200/80 text-slate-600 font-extrabold px-3 py-1.5 rounded-full shadow-sm">
+                    🚀 สู่ดินแดนนักคิดคอมพิวเตอร์
+                </span>
+                <button onclick="resetToSplash()" class="text-slate-400 hover:text-brandPink"><i class="fa-solid fa-house text-lg"></i></button>
+            </div>
+
+            <div class="my-auto py-4">
+                <h2 class="text-2xl font-black text-slate-800 mb-2">ข้อมูลผู้ปฏิบัติการลับ 🤖</h2>
+                <p class="text-xs font-bold text-slate-500 mb-4">แต่งตั้งชื่อโค้ดเนมและเลือกตัวอวาตาร์คู่ใจของคุณ!</p>
+
+                <!-- อวาตาร์ Emoji สุ่ม -->
+                <div class="flex flex-col items-center mb-6">
+                    <div id="avatar-display" class="w-24 h-24 bg-white border-4 border-brandYellow rounded-full shadow-lg flex items-center justify-center text-5xl float-animation">
+                        🐱
+                    </div>
+                    <button onclick="randomizeAvatar()" class="btn-duo-yellow text-slate-800 text-xs font-bold px-4 py-1.5 rounded-full mt-3 flex items-center gap-1.5">
+                        <i class="fa-solid fa-dice"></i> สุ่มเปลี่ยนตัวละคร
+                    </button>
+                </div>
+
+                <!-- แบบฟอร์มกรอกข้อมูล -->
+                <div class="space-y-3 text-left max-w-sm mx-auto">
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-600 mb-1 pl-2">ชื่อ - นามสกุล</label>
+                        <input type="text" id="student-name" placeholder="เด็กหญิงนิษฐ์ณีย์ คุณครู" class="w-full px-4 py-2.5 rounded-2xl border-2 border-brandBlue/30 focus:border-brandBlue focus:outline-none bg-white/95 text-slate-800 font-bold">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-600 mb-1 pl-2">ชั้นเรียน</label>
+                            <input type="text" id="student-class" placeholder="ม.1/9" class="w-full px-4 py-2.5 rounded-2xl border-2 border-brandBlue/30 focus:border-brandBlue focus:outline-none bg-white/95 text-slate-800 font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-600 mb-1 pl-2">เลขที่</label>
+                            <input type="number" id="student-no" placeholder="8" class="w-full px-4 py-2.5 rounded-2xl border-2 border-brandBlue/30 focus:border-brandBlue focus:outline-none bg-white/95 text-slate-800 font-bold">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <button onclick="startMission()" class="btn-duo-success text-white font-black text-lg py-3.5 w-full rounded-2xl shadow-md tracking-wider">
+                    เริ่มภารกิจเลย! 🔥
+                </button>
+            </div>
+        </div>
+
+
+        <!-- ==================== 3. หน้าจอเมนูหลัก (Main Menu Screen) ==================== -->
+        <div id="screen-main-menu" class="absolute inset-0 flex flex-col justify-between p-4 bg-slate-50 z-30 hidden overflow-y-auto">
+            <!-- ส่วนหัวโปรไฟล์นักเรียน -->
+            <div class="glass-card rounded-2xl p-3 flex justify-between items-center shadow-sm border-2 border-white mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div id="menu-avatar" class="w-12 h-12 bg-white rounded-full flex items-center justify-center text-2xl border-2 border-brandPurple shadow"></div>
+                    <div class="text-left">
+                        <div id="menu-student-name" class="font-extrabold text-sm text-slate-800 line-clamp-1"></div>
+                        <div class="text-[10px] text-slate-500 font-bold flex gap-2">
+                            <span id="menu-student-class"></span>
+                            <span id="menu-student-no"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="bg-brandYellow/20 text-yellow-600 font-black text-xs px-2.5 py-1 rounded-full flex items-center gap-1">
+                        ⭐ <span id="menu-score">0</span>
+                    </div>
+                    <div class="bg-purple-100 text-purple-700 font-black text-[10px] px-2 py-1 rounded-full">
+                        Level 1
+                    </div>
+                </div>
+            </div>
+
+            <!-- ข้อความทิปสอนความหมายของอัลกอริทึม -->
+            <div class="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl p-4 text-white text-left relative overflow-hidden mb-3 shadow-md">
+                <div class="relative z-10">
+                    <span class="bg-yellow-400 text-slate-900 font-black text-[9px] px-2 py-0.5 rounded-full">KNOWLEDGE TIP</span>
+                    <h3 class="text-sm font-extrabold mt-1">อัลกอริทึม (Algorithm) คืออะไรนะ? 🤔</h3>
+                    <p class="text-xs text-blue-100 mt-1 font-medium leading-relaxed">
+                        มันคือ "ขั้นตอนการทำงานที่เป็นลำดับขั้น" ชัดเจนและเข้าใจง่าย เพื่อช่วยแก้ปัญหาต่างๆ ในชีวิตประจำวัน เช่น แปรงฟัน ต้มบะหมี่ ไปจนถึงสั่งงานหุ่นยนต์ AI ตัวนี้นี่เอง!
+                    </p>
+                </div>
+                <!-- ตกแต่งพื้นหลังสไตล์ Canva -->
+                <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-white/10 rounded-full blur-xl"></div>
+            </div>
+
+            <!-- รายการภารกิจ 6 ด่านใหญ่ -->
+            <div class="flex-1 overflow-y-auto pr-1">
+                <h3 class="text-xs font-black text-slate-500 text-left mb-2 tracking-wider">🗺️ เส้นทางท้าทายความคิด (6 ด่านปฏิบัติการ)</h3>
+                <div class="space-y-2.5" id="missions-list">
+                    <!-- ด่านที่ 1 -->
+                    <div onclick="enterMission(1)" class="group cursor-pointer p-3 bg-white rounded-xl border-2 border-slate-200 hover:border-brandBlue transition-all flex justify-between items-center shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-brandBlue/10 rounded-xl flex items-center justify-center text-brandBlue font-extrabold text-lg">
+                                1
+                            </div>
+                            <div class="text-left">
+                                <h4 class="font-extrabold text-xs text-slate-800">Step by Step เรียงลำดับ</h4>
+                                <p class="text-[10px] text-slate-400 font-medium">เรียงลำดับขั้นตอนกิจกรรมประจำวัน</p>
+                            </div>
+                        </div>
+                        <span class="text-[9px] bg-brandGreen/10 text-brandGreen font-black px-2 py-0.5 rounded-full">ง่าย</span>
+                    </div>
+
+                    <!-- ด่านที่ 2 -->
+                    <div onclick="enterMission(2)" class="group cursor-pointer p-3 bg-white rounded-xl border-2 border-slate-200 hover:border-brandPink transition-all flex justify-between items-center shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-brandPink/10 rounded-xl flex items-center justify-center text-brandPink font-extrabold text-lg">
+                                2
+                            </div>
+                            <div class="text-left">
+                                <h4 class="font-extrabold text-xs text-slate-800">Bug Hunter ค้นหาข้อผิดพลาด</h4>
+                                <p class="text-[10px] text-slate-400 font-medium">สวมวิญญาณนักสืบหาขั้นที่หลุดหาย</p>
+                            </div>
+                        </div>
+                        <span class="text-[9px] bg-brandYellow/10 text-yellow-600 font-black px-2 py-0.5 rounded-full">ปานกลาง</span>
+                    </div>
+
+                    <!-- ด่านที่ 3 -->
+                    <div onclick="enterMission(3)" class="group cursor-pointer p-3 bg-white rounded-xl border-2 border-slate-200 hover:border-brandPurple transition-all flex justify-between items-center shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-brandPurple/10 rounded-xl flex items-center justify-center text-brandPurple font-extrabold text-lg">
+                                3
+                            </div>
+                            <div class="text-left">
+                                <h4 class="font-extrabold text-xs text-slate-800">Flowchart World โลกแห่งผังงาน</h4>
+                                <p class="text-[10px] text-slate-400 font-medium">จับคู่สัญลักษณ์และสร้างผังงานล็อกอิน</p>
+                            </div>
+                        </div>
+                        <span class="text-[9px] bg-brandYellow/10 text-yellow-600 font-black px-2 py-0.5 rounded-full">ปานกลาง</span>
+                    </div>
+
+                    <!-- ด่านที่ 4 -->
+                    <div onclick="enterMission(4)" class="group cursor-pointer p-3 bg-white rounded-xl border-2 border-slate-200 hover:border-brandBlue transition-all flex justify-between items-center shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 font-extrabold text-lg">
+                                4
+                            </div>
+                            <div class="text-left">
+                                <h4 class="font-extrabold text-xs text-slate-800">Maze Coding เขาวงกตคำสั่ง</h4>
+                                <p class="text-[10px] text-slate-400 font-medium">พาหุ่นยนต์ออกจาก Grid เขาวงกต</p>
+                            </div>
+                        </div>
+                        <span class="text-[9px] bg-brandPink/10 text-brandPink font-black px-2 py-0.5 rounded-full">ยาก</span>
+                    </div>
+
+                    <!-- ด่านที่ 5 -->
+                    <div onclick="enterMission(5)" class="group cursor-pointer p-3 bg-white rounded-xl border-2 border-slate-200 hover:border-brandGreen transition-all flex justify-between items-center shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-brandGreen/10 rounded-xl flex items-center justify-center text-brandGreen font-extrabold text-lg">
+                                5
+                            </div>
+                            <div class="text-left">
+                                <h4 class="font-extrabold text-xs text-slate-800">Algorithm Battle ศึกนักแก้ปัญหา</h4>
+                                <p class="text-[10px] text-slate-400 font-medium">แก้ปัญหาสถานการณ์จริงอย่างสร้างสรรค์</p>
+                            </div>
+                        </div>
+                        <span class="text-[9px] bg-brandPink/10 text-brandPink font-black px-2 py-0.5 rounded-full">ยาก</span>
+                    </div>
+
+                    <!-- ด่านที่ 6 -->
+                    <div onclick="enterMission(6)" class="group cursor-pointer p-3 bg-white rounded-xl border-2 border-slate-200 hover:border-yellow-500 transition-all flex justify-between items-center shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center text-amber-600 font-extrabold text-lg">
+                                6
+                            </div>
+                            <div class="text-left">
+                                <h4 class="font-extrabold text-xs text-slate-800">Mission AI Final ภารกิจพิชิต AI</h4>
+                                <p class="text-[10px] text-slate-400 font-medium">ออกแบบอัลกอริทึมและผังงานฉบับสมบูรณ์</p>
+                            </div>
+                        </div>
+                        <span class="text-[9px] bg-brandPink/10 text-brandPink font-black px-2 py-0.5 rounded-full">ยากที่สุด</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ส่วนล่างสำหรับการทำข้อสอบไฟนอล -->
+            <div class="mt-4 pt-2 border-t border-slate-200">
+                <button onclick="checkAndGoToQuiz()" id="btn-final-quiz" class="btn-duo-purple text-white font-black w-full py-3.5 rounded-2xl flex items-center justify-center gap-2 text-sm shadow opacity-50 cursor-not-allowed">
+                    <i class="fa-solid fa-graduation-cap"></i> บททดสอบสุดยอดนักคิด (10 ข้อ)
+                </button>
+                <p id="quiz-locked-msg" class="text-[10px] text-slate-400 mt-1.5 font-bold">🔒 ต้องปฏิบัติภารกิจให้ครบทั้ง 6 ด่านก่อน จึงจะปลดล็อกบททดสอบไฟนอล!</p>
+            </div>
+        </div>
+
+
+        <!-- ==================== 4. หน้าจอหลักของมินิเกม (Mini-Game Screen) ==================== -->
+        <div id="screen-game" class="absolute inset-0 flex flex-col justify-between p-4 bg-slate-50 z-20 hidden overflow-y-auto">
+            <!-- ส่วนบน: ข้อมูลภารกิจ & เกจวัดความคืบหน้า -->
+            <div class="flex justify-between items-center mb-1">
+                <button onclick="backToMenu()" class="text-slate-400 hover:text-slate-600 font-bold text-xs flex items-center gap-1">
+                    <i class="fa-solid fa-chevron-left"></i> กลับหน้าหลัก
+                </button>
+                <div class="flex items-center gap-2">
+                    <span id="game-badge" class="bg-yellow-100 text-yellow-700 font-extrabold text-[10px] px-2.5 py-1 rounded-full"></span>
+                    <span id="game-lives-container" class="hidden text-brandPink font-bold text-xs"></span>
+                </div>
+            </div>
+
+            <!-- แถบความเข้มข้นหรือคำอธิบายหุ่นยนต์ -->
+            <div class="bg-white rounded-2xl p-3 border-2 border-slate-200 flex items-start gap-2 text-left mb-2.5">
+                <div class="text-2xl mt-0.5">🤖</div>
+                <div>
+                    <h3 id="game-mission-title" class="font-extrabold text-xs text-brandPurple"></h3>
+                    <p id="game-instruction" class="text-[10px] text-slate-500 font-bold mt-0.5"></p>
+                </div>
+            </div>
+
+            <!-- พื้นที่แสดงเกมเพลย์เฉพาะของแต่ละด่าน -->
+            <div class="flex-1 flex flex-col justify-center min-h-0 py-2">
+                <!-- ================== PLAY AREA FOR MISSION 1 & 2 (Tap to Sequence) ================== -->
+                <div id="game-play-sequence" class="hidden flex-col gap-3 h-full justify-between">
+                    <!-- กล่องแสดงรูปตัวอย่างภารกิจ -->
+                    <div class="h-20 bg-amber-50 rounded-xl border-2 border-brandYellow/40 flex items-center justify-center p-1.5 gap-2 overflow-hidden">
+                        <div id="task-image" class="text-4xl">🌱</div>
+                        <div class="text-left">
+                            <span class="text-[9px] bg-brandYellow text-amber-800 font-extrabold px-1.5 py-0.5 rounded-full">ตัวอย่างภารกิจ</span>
+                            <div id="task-title-detail" class="font-bold text-xs text-slate-700 mt-0.5">ขั้นตอนการปลูกต้นไม้แสนสวย</div>
+                        </div>
+                    </div>
+
+                    <!-- กล่องสล็อตว่างด้านบน -->
+                    <div>
+                        <div class="text-[10px] font-extrabold text-slate-400 text-left pl-1 mb-1">จัดเรียงขั้นตอนลงในกล่องด้านล่างนี้เลย 👇</div>
+                        <div id="sequence-slots" class="grid gap-1.5">
+                            <!-- จะถูกเติมด้วย Javascript ไดนามิก (3 หรือ 4 ช่อง) -->
+                        </div>
+                    </div>
+
+                    <!-- กล่องตัวเลือกด้านล่าง -->
+                    <div>
+                        <div class="text-[10px] font-extrabold text-slate-400 text-left pl-1 mb-1">กล่องชิ้นส่วนขั้นตอน (แตะเพื่อย้ายขึ้นไปจัดเรียง) 📦</div>
+                        <div id="sequence-options" class="grid grid-cols-2 gap-2">
+                            <!-- จะถูกเติมด้วย Javascript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================== PLAY AREA FOR MISSION 3 (Flowchart World) ================== -->
+                <div id="game-play-flowchart" class="hidden flex-col gap-3 h-full justify-between overflow-y-auto">
+                    <!-- โซน 1: จับคู่สัญลักษณ์ -->
+                    <div class="bg-white rounded-xl p-3 border-2 border-slate-200">
+                        <span class="bg-brandPurple/10 text-brandPurple font-black text-[9px] px-2 py-0.5 rounded-full">กิจกรรมที่ 1</span>
+                        <h4 class="font-extrabold text-xs text-slate-700 mt-1 mb-2">จับคู่ "สัญลักษณ์ผังงาน" กับ "รูปทรง" ให้ถูกต้อง</h4>
+                        <div class="grid grid-cols-2 gap-2" id="flowchart-matching">
+                            <!-- จะถูกเรนเดอร์ผ่าน JS -->
+                        </div>
+                    </div>
+
+                    <!-- โซน 2: สร้างผังงานการเข้าสู่ระบบ -->
+                    <div class="bg-white rounded-xl p-2.5 border-2 border-slate-200 flex-1 flex flex-col justify-between">
+                        <div>
+                            <span class="bg-brandPink/10 text-brandPink font-black text-[9px] px-2 py-0.5 rounded-full">กิจกรรมพิเศษ</span>
+                            <h4 class="font-extrabold text-xs text-slate-700 mt-1">สร้างผังงานการ "เข้าสู่ระบบ (Login)"</h4>
+                            <p class="text-[9px] text-slate-400 font-bold mb-1.5">แตะสัญลักษณ์ด้านล่างเพื่อเรียงผังงานให้เป็นระบบที่ถูกต้อง</p>
+                        </div>
+                        
+                        <div id="flowchart-slots" class="flex flex-col items-center gap-1.5 my-2 max-h-[140px] overflow-y-auto py-1">
+                            <!-- สล็อตผังงาน -->
+                        </div>
+
+                        <div id="flowchart-options" class="flex flex-wrap justify-center gap-1.5">
+                            <!-- ตัวเลือกผังงาน -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================== PLAY AREA FOR MISSION 4 (Maze Coding) ================== -->
+                <div id="game-play-maze" class="hidden flex-col gap-2 h-full justify-between">
+                    <div class="flex justify-between items-center bg-slate-100 p-2 rounded-lg">
+                        <span class="text-[10px] font-black text-slate-600"><i class="fa-solid fa-compass"></i> พาพี่หุ่นยนต์ (🤖) ไปหาดวงดาว (⭐)</span>
+                        <div class="text-xs font-black text-brandPink"><i class="fa-solid fa-clock"></i> <span id="maze-timer">45</span> วินาที</div>
+                    </div>
+
+                    <!-- ตาราง Grid 4x3 -->
+                    <div class="grid grid-cols-4 gap-1.5 w-full aspect-[4/3] bg-slate-200 p-2 rounded-2xl border-4 border-slate-300 mx-auto max-w-[340px]" id="maze-grid">
+                        <!-- ถูกเจนด้วย JS -->
+                    </div>
+
+                    <!-- กล่องสร้างโค้ดและควบคุม -->
+                    <div class="bg-white p-2.5 rounded-xl border-2 border-slate-200 text-left">
+                        <div class="text-[9px] font-extrabold text-slate-400 mb-1">กล่องคำสั่งที่เขียนไว้ (สูงสุด 6 คำสั่ง):</div>
+                        <div id="maze-commands-list" class="flex gap-1.5 min-h-[35px] bg-slate-50 border border-dashed border-slate-300 rounded-lg p-1.5 overflow-x-auto">
+                            <!-- แสดงลูกศรทิศทางที่เด็กเลือก -->
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-1.5 mt-2.5">
+                            <button onclick="addMazeCommand('UP')" class="btn-duo-primary text-white text-xs font-black py-2 rounded-xl"><i class="fa-solid fa-arrow-up"></i> ขึ้น</button>
+                            <button onclick="addMazeCommand('DOWN')" class="btn-duo-primary text-white text-xs font-black py-2 rounded-xl"><i class="fa-solid fa-arrow-down"></i> ลง</button>
+                            <button onclick="addMazeCommand('LEFT')" class="btn-duo-primary text-white text-xs font-black py-2 rounded-xl"><i class="fa-solid fa-arrow-left"></i> ซ้าย</button>
+                            <button onclick="addMazeCommand('RIGHT')" class="btn-duo-primary text-white text-xs font-black py-2 rounded-xl"><i class="fa-solid fa-arrow-right"></i> ขวา</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================== PLAY AREA FOR MISSION 5 (Algorithm Battle) ================== -->
+                <div id="game-play-battle" class="hidden flex-col gap-3 h-full justify-between">
+                    <div class="bg-brandPurple/10 p-3 rounded-2xl text-left border-2 border-brandPurple/20">
+                        <span class="text-xs bg-brandPurple text-white px-2.5 py-0.5 rounded-full font-black">สถานการณ์ฉุกเฉิน</span>
+                        <div id="battle-situation-title" class="font-extrabold text-xs text-slate-800 mt-2"></div>
+                    </div>
+
+                    <div class="text-left space-y-1">
+                        <label class="text-[10px] font-extrabold text-slate-400">ระบุขั้นตอนการแก้ปัญหานี้อย่างเป็นระบบ (แยกหัวข้อย่อยได้เลย):</label>
+                        <textarea id="battle-solution-input" rows="4" placeholder="ขั้นแรก... จากนั้น... สุดท้าย..." class="w-full p-3 rounded-2xl border-2 border-slate-300 focus:outline-none focus:border-brandPurple bg-white font-bold text-xs text-slate-800"></textarea>
+                    </div>
+
+                    <div class="bg-yellow-50 p-3 rounded-xl border border-yellow-200 text-left flex items-start gap-2">
+                        <span class="text-lg">💡</span>
+                        <p class="text-[9px] text-yellow-800 font-extrabold leading-relaxed">เขียนขั้นตอนอย่างกระชับและเข้าใจง่าย เพื่อรับคะแนนความคิดสร้างสรรค์จาก AI เต็มๆ 100 คะแนน!</p>
+                    </div>
+                </div>
+
+                <!-- ================== PLAY AREA FOR MISSION 6 (Mission AI Final) ================== -->
+                <div id="game-play-final" class="hidden flex-col gap-3 h-full justify-between overflow-y-auto">
+                    <div class="bg-amber-50 p-2.5 rounded-xl border-2 border-amber-300 text-left">
+                        <span class="text-[9px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-black">โจทย์ออกแบบอัลกอริทึมชิ้นงาน</span>
+                        <div id="final-task-title" class="font-bold text-xs text-slate-800 mt-1">เครื่องขายน้ำอัจฉริยะ</div>
+                    </div>
+
+                    <!-- แท็บเลือกหน้าออกแบบ -->
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button onclick="switchFinalTab('steps')" id="tab-final-steps" class="py-1.5 text-[10px] font-black rounded-lg bg-brandBlue text-white shadow">1. อัลกอริทึม</button>
+                        <button onclick="switchFinalTab('flowchart')" id="tab-final-flowchart" class="py-1.5 text-[10px] font-black rounded-lg bg-slate-200 text-slate-600">2. Flowchart</button>
+                        <button onclick="switchFinalTab('present')" id="tab-final-present" class="py-1.5 text-[10px] font-black rounded-lg bg-slate-200 text-slate-600">3. นำเสนอ</button>
+                    </div>
+
+                    <!-- แท็บย่อยที่ 1: ขั้นตอนอัลกอริทึม -->
+                    <div id="tab-content-steps" class="space-y-1.5 text-left flex-1 flex flex-col justify-between">
+                        <div>
+                            <label class="text-[9px] font-black text-slate-400">เขียนขั้นตอนทีละสเต็ปอย่างเป็นขั้นเป็นตอน:</label>
+                            <textarea id="final-steps-input" rows="4" placeholder="ขั้นที่ 1: เลือกเมนูเครื่องดื่ม&#10;ขั้นที่ 2: หยอดเหรียญตามราคาระบบ&#10;ขั้นที่ 3: รับน้ำกระป๋องเย็นๆ" class="w-full p-2 rounded-xl border-2 border-slate-300 bg-white text-[10px] font-bold text-slate-800 focus:outline-none focus:border-brandBlue"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- แท็บย่อยที่ 2: Flowchart -->
+                    <div id="tab-content-flowchart" class="hidden flex-col gap-2 text-left flex-1">
+                        <span class="text-[9px] font-black text-slate-400">จัดลำดับกล่องผังงานของระบบของคุณ:</span>
+                        <div class="flex-1 flex flex-col justify-between min-h-0">
+                            <!-- สล็อต -->
+                            <div id="final-flowchart-slots" class="flex flex-col items-center gap-1 my-1 max-h-[120px] overflow-y-auto">
+                                <!-- สล็อตที่เลือกลง -->
+                            </div>
+                            <!-- ตัวเลือก -->
+                            <div id="final-flowchart-options" class="flex flex-wrap justify-center gap-1">
+                                <!-- ตัวเลือกที่แตะได้ -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- แท็บย่อยที่ 3: นำเสนอผลงาน -->
+                    <div id="tab-content-present" class="hidden space-y-1.5 text-left flex-1 flex flex-col justify-between">
+                        <div>
+                            <label class="text-[9px] font-black text-slate-400">อธิบายประโยชน์หรือวิธีการทำงานสั้นๆ ให้คณะกรรมการฟัง:</label>
+                            <textarea id="final-present-input" rows="4" placeholder="นวัตกรรมนี้ช่วยให้ชีวิตเราสะดวกสบายขึ้นเพราะ..." class="w-full p-2 rounded-xl border-2 border-slate-300 bg-white text-[10px] font-bold text-slate-800 focus:outline-none focus:border-brandBlue"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ส่วนล่าง: ปุ่มการควบคุม -->
+            <div class="pt-3 border-t border-slate-200">
+                <!-- แบนเนอร์แสดง Feedback การตรวจคำตอบของด่าน -->
+                <div id="game-feedback-banner" class="hidden mb-3 p-3 rounded-2xl text-center text-xs font-black transition-all"></div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="resetCurrentMission()" id="btn-reset-game" class="btn-duo-pink text-white font-black text-xs py-2.5 rounded-xl"><i class="fa-solid fa-rotate-left"></i> รีเซ็ต</button>
+                    
+                    <!-- ปุ่มตรวจคำตอบ (Submit) -->
+                    <button onclick="checkCurrentMissionAnswer()" id="btn-submit-game" class="col-span-2 btn-duo-success text-white font-black text-xs py-2.5 rounded-xl">
+                        ตรวจคำตอบ <i class="fa-solid fa-circle-check ml-1"></i>
+                    </button>
+                    
+                    <!-- ปุ่มด่านถัดไป (Next) จะแสดงเมื่อตอบถูกแล้วเท่านั้น -->
+                    <button onclick="goToNextMission()" id="btn-next-game" class="col-span-2 btn-duo-primary text-white font-black text-xs py-2.5 rounded-xl hidden bounce-animation">
+                        ด่านถัดไป <i class="fa-solid fa-circle-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ==================== 5. หน้าจอบททดสอบ 10 ข้อ (Quiz Screen) ==================== -->
+        <div id="screen-quiz" class="absolute inset-0 flex flex-col justify-between p-4 bg-slate-50 z-15 hidden overflow-y-auto">
+            <!-- ส่วนหัวข้อสอบ -->
+            <div class="flex justify-between items-center">
+                <span class="text-xs bg-brandPurple/15 text-brandPurple font-black px-3 py-1.5 rounded-full">
+                    📝 แบบทดสอบปลายภาค
+                </span>
+                <span id="quiz-progress-text" class="text-xs font-black text-slate-500">1 / 10</span>
+            </div>
+
+            <!-- เกจแถบความคืบหน้า (Progress Bar) -->
+            <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden mt-1 mb-3">
+                <div id="quiz-progress-bar" class="bg-gradient-to-r from-brandPurple to-brandPink h-full" style="width: 10%"></div>
+            </div>
+
+            <!-- พื้นที่คำถาม -->
+            <div class="bg-white rounded-2xl p-4 border-2 border-slate-200 text-left shadow-sm min-h-[90px] flex items-center mb-4">
+                <h3 id="quiz-question-text" class="font-extrabold text-sm text-slate-800 leading-relaxed"></h3>
+            </div>
+
+            <!-- รายการตัวเลือก 4 ตัวเลือก -->
+            <div class="space-y-2.5 flex-1 flex flex-col justify-center">
+                <button onclick="selectQuizOption(0)" id="quiz-opt-0" class="w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-brandBlue transition-all font-bold text-xs bg-white text-slate-700 shadow-sm flex items-center justify-between">
+                    <span>-</span>
+                </button>
+                <button onclick="selectQuizOption(1)" id="quiz-opt-1" class="w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-brandBlue transition-all font-bold text-xs bg-white text-slate-700 shadow-sm flex items-center justify-between">
+                    <span>-</span>
+                </button>
+                <button onclick="selectQuizOption(2)" id="quiz-opt-2" class="w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-brandBlue transition-all font-bold text-xs bg-white text-slate-700 shadow-sm flex items-center justify-between">
+                    <span>-</span>
+                </button>
+                <button onclick="selectQuizOption(3)" id="quiz-opt-3" class="w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-brandBlue transition-all font-bold text-xs bg-white text-slate-700 shadow-sm flex items-center justify-between">
+                    <span>-</span>
+                </button>
+            </div>
+
+            <!-- แจ้งข้อความเฉลยแบบเร่งด่วน -->
+            <div id="quiz-feedback" class="mt-4 text-center font-black text-xs hidden"></div>
+        </div>
+
+
+        <!-- ==================== 6. หน้าจอสรุปผล (Result Screen) ==================== -->
+        <div id="screen-result" class="absolute inset-0 flex flex-col justify-between p-6 bg-gradient-to-b from-blue-50 to-pink-50 text-center z-10 hidden">
+            <div></div>
+
+            <div class="flex flex-col items-center my-auto py-6">
+                <!-- ถ้วยรางวัลอัครบุคคล -->
+                <div class="text-7xl float-animation mb-4">🏆</div>
+                <h2 class="text-2xl font-black text-slate-800">เสร็จสิ้นภารกิจอันรุ่งโรจน์!</h2>
+                <p class="text-xs font-bold text-slate-500 mt-1">ยินดีด้วยกับการเป็นสุดยอดอัจฉริยะนักคิดอัลกอริทึม</p>
+
+                <!-- ผลลัพธ์คะแนนและดาว -->
+                <div class="grid grid-cols-3 gap-2.5 w-full max-w-sm mt-6">
+                    <div class="bg-white rounded-2xl p-3 border-2 border-slate-200 shadow-sm text-center">
+                        <div class="text-slate-400 font-extrabold text-[9px]">คะแนนสอบ</div>
+                        <div id="result-score-detail" class="text-lg font-black text-brandPurple mt-0.5">0/10</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 border-2 border-slate-200 shadow-sm text-center">
+                        <div class="text-slate-400 font-extrabold text-[9px]">ดาวสะสมทั้งหมด</div>
+                        <div id="result-stars" class="text-lg font-black text-brandYellow mt-0.5">⭐ 0</div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 border-2 border-slate-200 shadow-sm text-center">
+                        <div class="text-slate-400 font-extrabold text-[9px]">ความเร็วที่ใช้</div>
+                        <div id="result-time" class="text-lg font-black text-slate-700 mt-0.5">0s</div>
+                    </div>
+                </div>
+
+                <!-- แสดงรางวัลเกียรติยศ -->
+                <div class="mt-5 bg-gradient-to-r from-amber-400 to-amber-500 text-white font-black text-xs px-4 py-2.5 rounded-full shadow flex items-center gap-1.5 bounce-animation">
+                    🏅 สมาชิกตำแหน่ง "MISSION ALGORITHM MASTER"
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button onclick="goToCertificate()" class="btn-duo-success text-white font-black py-3.5 w-full rounded-2xl shadow-md text-sm">
+                    <i class="fa-solid fa-medal"></i> รับใบประกาศนียบัตรอัจฉริยะ 👑
+                </button>
+                <button onclick="backToMenu()" class="btn-duo-primary text-white font-black py-3 w-full rounded-2xl shadow-md text-xs">
+                    กลับหน้าหลัก (Main Menu)
+                </button>
+            </div>
+        </div>
+
+
+        <!-- ==================== 7. หน้าจอเกียรติบัตรพิมพ์ได้ (Printable Certificate) ==================== -->
+        <div id="screen-certificate" class="absolute inset-0 flex flex-col justify-between p-4 bg-slate-100 z-10 hidden overflow-y-auto">
+            <div class="flex justify-between items-center no-print mb-2">
+                <button onclick="backToResult()" class="text-slate-500 font-bold text-xs"><i class="fa-solid fa-chevron-left"></i> ย้อนกลับ</button>
+                <button onclick="printCertificate()" class="btn-duo-success text-white text-xs font-black px-4 py-2 rounded-xl"><i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF</button>
+            </div>
+
+            <!-- เกียรติบัตรสไตล์ Canva Education -->
+            <div id="printable-certificate-area" class="bg-white border-8 border-double border-amber-500 p-6 rounded-3xl relative overflow-hidden flex flex-col justify-between aspect-[1.414/1] w-full max-w-md mx-auto shadow-xl">
+                <!-- ตกแต่งกรอบหรูหรา -->
+                <div class="absolute -top-10 -left-10 w-24 h-24 bg-amber-200/40 rounded-full blur-xl"></div>
+                <div class="absolute -bottom-10 -right-10 w-24 h-24 bg-amber-200/40 rounded-full blur-xl"></div>
+
+                <div class="text-center">
+                    <div class="text-3xl text-amber-500 mb-1">⭐ 🏅 ⭐</div>
+                    <h2 class="text-[17px] font-black tracking-wide text-slate-800 uppercase">ใบประกาศเกียรติคุณวิทยฐานะ</h2>
+                    <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Mission Algorithm Champion Certificate</p>
+                </div>
+
+                <div class="text-center my-2">
+                    <p class="text-[10px] font-medium text-slate-500">ขอรับรองว่าบุคคลผู้มีสติปัญญาเป็นเลิศนามว่า</p>
+                    <h3 id="cert-student-name" class="text-base font-black text-brandPurple my-1">เด็กหญิง นิษฐ์ณีย์ คุณครู</h3>
+                    <p class="text-[9px] font-bold text-slate-500 leading-relaxed">
+                        ได้ผ่านหลักสูตรการฝึกคิดเชิงคำนวณขั้นสูง และสามารถปฏิบัติภารกิจแก้ปัญหาแบบ <br>
+                        "อัลกอริทึม" ทะลุทะลวงทั้ง 6 ด่าน และทำคะแนนรวมบททดสอบได้ระดับดีเยี่ยม!
+                    </p>
+                </div>
+
+                <div class="flex justify-between items-end text-left pt-2 border-t border-slate-200/60">
+                    <div>
+                        <div class="text-[8px] text-slate-400 font-extrabold">คะแนนปลายภาค: <span id="cert-score" class="text-brandPurple">10/10 คะแนน</span></div>
+                        <div class="text-[8px] text-slate-400 font-extrabold mt-0.5">ระดับผู้ปฏิบัติงาน: <span class="text-amber-600">Master Level</span></div>
+                        <div class="text-[8px] text-slate-400 font-extrabold mt-0.5">ลงวันที่ฝึกอบรมสำเร็จ: <span id="cert-date" class="text-slate-600">-</span></div>
+                    </div>
+                    <div class="text-center">
+                        <!-- ลายเซ็นดิจิทัลครูหุ่นยนต์ -->
+                        <div class="font-serif italic text-xs text-brandBlue font-extrabold tracking-widest transform -rotate-3 select-none">Robot AI Tutor</div>
+                        <div class="w-16 h-0.5 bg-slate-300 mx-auto my-0.5"></div>
+                        <div class="text-[7px] text-slate-400 font-bold">ผู้อำนวยการสถาบัน AI ปฏิบัติการ</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center no-print mt-3">
+                <button onclick="backToMenu()" class="btn-duo-primary text-white font-black w-full py-3.5 rounded-2xl text-xs shadow">
+                    <i class="fa-solid fa-house"></i> กลับสู่หน้าหลักเพื่อเริ่มความท้าทายใหม่
+                </button>
+            </div>
+        </div>
+
+
+        <!-- ==================== 8. ระบบหลังบ้านคุณครู (Teacher Admin Dashboard) ==================== -->
+        <div id="screen-admin-dashboard" class="absolute inset-0 flex flex-col justify-between p-4 bg-slate-50 z-[100] hidden overflow-y-auto">
+            <!-- ส่วนหัวหลังบ้าน -->
+            <div class="flex justify-between items-center pb-2 border-b border-slate-200 mb-2">
+                <div class="text-left">
+                    <h2 class="font-black text-sm text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-user-shield text-brandPurple"></i> Teacher Admin Console</h2>
+                    <p class="text-[10px] text-slate-400 font-bold">ระบบบริหารจัดการผลสัมฤทธิ์ทางการเรียนรู้</p>
+                </div>
+                <button onclick="exitAdmin()" class="bg-slate-200 hover:bg-slate-300 text-slate-600 text-xs font-black px-3 py-1.5 rounded-xl"><i class="fa-solid fa-door-open"></i> ออก</button>
+            </div>
+
+            <!-- สรุปสถิติ 2 บอร์ดย่อย -->
+            <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+                <div class="bg-white rounded-xl p-3 border border-slate-200 text-center">
+                    <div class="text-[9px] text-slate-400 font-extrabold">ผู้ปฏิบัติงานทั้งหมด</div>
+                    <div id="stat-total-students" class="text-lg font-black text-brandBlue">0 คน</div>
+                </div>
+                <div class="bg-white rounded-xl p-3 border border-slate-200 text-center">
+                    <div class="text-[9px] text-slate-400 font-extrabold">คะแนนสอบเฉลี่ย</div>
+                    <div id="stat-avg-score" class="text-lg font-black text-brandGreen">0.0 คะแนน</div>
+                </div>
+            </div>
+
+            <!-- แผนภูมิกระจายตัวคะแนนจาก Chart.js -->
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200 mb-2.5">
+                <span class="text-[9px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-black">ผลประเมินรายบุคคล</span>
+                <div class="w-full h-32 mt-1.5 relative">
+                    <canvas id="scoresDistributionChart"></canvas>
+                </div>
+            </div>
+
+            <!-- ตารางข้อมูลคะแนนรายบุคคล -->
+            <div class="flex-1 bg-white rounded-xl border border-slate-200 overflow-y-auto p-2 mb-2.5">
+                <table class="w-full text-left border-collapse text-[10px]">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-500 font-black">
+                            <th class="p-1.5">ชื่อ-สกุล</th>
+                            <th class="p-1.5">ห้อง/เลขที่</th>
+                            <th class="p-1.5 text-center">คะแนน</th>
+                            <th class="p-1.5 text-center">ดาว</th>
+                            <th class="p-1.5 text-center">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-records-table-body" class="divide-y divide-slate-100 font-bold text-slate-700">
+                        <!-- รายการข้อมูลแสดงตรงนี้ -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ปุ่มคำสั่งเสริม -->
+            <div>
+                <button onclick="exportToCSV()" class="btn-duo-success text-white font-black w-full py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow">
+                    <i class="fa-solid fa-file-csv"></i> ส่งออกรายงานเป็นไฟล์ Excel (CSV) รองรับภาษาไทย
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- หน้าจอย่อยสำหรับใส่รหัสเข้าสู่ระบบของคุณครู -->
+    <div id="teacher-login-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center z-[110] hidden">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-xs text-center border-4 border-brandPurple">
+            <div class="text-4xl mb-2">🔐</div>
+            <h3 class="font-black text-base text-slate-800">ผู้ตรวจสอบความปลอดภัย</h3>
+            <p class="text-[10px] text-slate-400 font-bold mb-4">เข้าสู่หน้าต่างวิเคราะห์และติดตามสถานะนักเรียน</p>
+
+            <div class="space-y-2 text-left mb-4">
+                <div>
+                    <label class="text-[10px] font-black text-slate-500">บัญชีผู้ใช้ (Username)</label>
+                    <input type="text" id="admin-user" placeholder="admin" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-xs">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-500">รหัสผ่าน (Password)</label>
+                    <input type="password" id="admin-pass" placeholder="1234" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-xs">
+                </div>
+            </div>
+
+            <p id="teacher-login-error" class="text-[10px] font-extrabold text-brandPink mb-3 hidden">❌ บัญชีผู้ใช้หรือรหัสผ่านผิดพลาด!</p>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="closeTeacherLogin()" class="bg-slate-200 text-slate-600 font-black py-2 rounded-xl text-xs">ยกเลิก</button>
+                <button onclick="submitTeacherLogin()" class="btn-duo-purple text-white font-black py-2 rounded-xl text-xs">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ============================================== -->
+    <!--                   SYSTEM JAVASCRIPT            -->
+    <!-- ============================================== -->
+    <script>
+        // --- ส่วนที่ 1: สถานะข้อมูลระบบ (Application State) ---
+        let currentStudent = {
+            name: '',
+            class: '',
+            no: '',
+            avatar: '🐱',
+            score: 0,
+            stars: 0,
+            completedMissions: [], // ด่านที่ทำสำเร็จแล้ว (เช่น 1, 2, 3...)
+            quizScore: 0,
+            startTime: null,
+            timeElapsed: 0
+        };
+
+        // ข้อมูลสถิตินักเรียนทั้งหมดในเซสชัน เพื่อหน้าจอ Dashboard ของครู (มีข้อมูล Mockup เริ่มต้นเพื่อความสวยงามในแผนภูมิ)
+        let studentsDatabase = [
+            { name: "ด.ญ. กชกร รักเรียน", class: "ม.1/9", no: "1", avatar: "🐰", score: 1000, quizScore: 9, stars: 120, date: "23/05/2569" },
+            { name: "ด.ช. ปัญญาวุฒิ คิดไว", class: "ม.1/9", no: "3", avatar: "🦊", score: 950, quizScore: 8, stars: 100, date: "23/05/2569" },
+            { name: "ด.ญ. พิชชาภา เพียรศึกษา", class: "ม.1/9", no: "12", avatar: "🐼", score: 680, quizScore: 5, stars: 70, date: "23/05/2569" },
+            { name: "ด.ช. นรินทร์ เก่งกาจ", class: "ม.1/9", no: "15", avatar: "🦁", score: 450, quizScore: 3, stars: 40, date: "23/05/2569" }
+        ];
+
+        let currentActiveMission = 0; // 1 ถึง 6
+        let currentMissionScore = 100; // เริ่มต้นที่ 100 คะแนนสำหรับด่าน 1
+        let currentMissionLives = 3;   // ชีวิตสำหรับด่าน 2
+        let currentMissionCombos = 0;  // คะแนนคอมโบสำหรับด่าน 2
+        let pendingRewardStars = 0;    // เก็บคะแนนสะสมเตรียมบวกเมื่อกดด่านถัดไป
+
+        // คอลเลกชัน Emoji สำหรับการสุ่ม
+        const avatarsList = ['🐱', '🐶', '🦊', '🦁', '🐵', '🐸', '🐼', '🐨', '🐯', '🐰', '🦄', '🐝'];
+
+        // รายชื่อโจทย์กิจกรรมต่าง ๆ
+        const taskTypes = {
+            m1: [
+                { id: 'plant', title: 'ขั้นตอนการปลูกต้นไม้', image: '🌱', correctOrder: ['ขุดหลุมดิน', 'ใส่เมล็ดพันธุ์', 'กลบดินรอบต้น', 'รดน้ำให้ชุ่ม'] },
+                { id: 'shirt', title: 'ขั้นตอนการใส่เสื้อเชิ้ต', image: '👔', correctOrder: ['หยิบเสื้อมาสวม', 'สวมแขนทั้งสองข้าง', 'กลัดกระดุมทุกเม็ด', 'จัดแต่งปกเสื้อ'] },
+                { id: 'teeth', title: 'ขั้นตอนการแปรงฟัน', image: '🪥', correctOrder: ['บีบยาสีฟันใส่แปรง', 'แปรงฟันให้ทั่วช่องปาก', 'บ้วนน้ำล้างปาก', 'ล้างขนแปรงฟัน'] },
+                { id: 'school', title: 'ขั้นตอนการมาโรงเรียน', image: '🎒', correctOrder: ['ตื่นนอนอาบน้ำ', 'แต่งกายชุดนักเรียน', 'รับประทานอาหารเช้า', 'เดินทางถึงโรงเรียน'] },
+                { id: 'noodle', title: 'ขั้นตอนการต้มมาม่า', image: '🍜', correctOrder: ['ต้มน้ำร้อนให้เดือด', 'ฉีกซองเทเส้นและเครื่องปรุง', 'เทน้ำร้อนลงในชาม', 'ปิดฝาทิ้งไว้ 3 นาที'] }
+            ],
+            m2: [
+                { id: 'egg', title: 'ขั้นตอนการทอดไข่', image: '🍳', steps: ['ตอกไข่ใส่ถ้วย', 'ตีไข่ให้เข้ากัน', 'ใส่ผักชีสด (ขั้นตอนที่ผิด)', 'เทลงกระทะร้อนๆ'] },
+                { id: 'shirt_bug', title: 'ขั้นตอนการใส่เสื้อเชิ้ต', image: '👔', steps: ['หยิบเสื้อเชิ้ตมา', 'ใส่กางเกงยีนส์ (ขั้นตอนที่ผิด)', 'กลัดกระดุมเสื้อ', 'จัดแต่งเสื้อผ้า'] },
+                { id: 'teeth_bug', title: 'ขั้นตอนการแปรงฟัน', image: '🪥', steps: ['บีบยาสีฟันใส่แปรง', 'หวีผมก่อนแปรงฟัน (ขั้นตอนที่ผิด)', 'แปรงฟันให้ทั่ว', 'บ้วนน้ำสะอาด'] },
+                { id: 'school_bug', title: 'ขั้นตอนการมาโรงเรียน', image: '🎒', steps: ['ตื่นนอนล้างหน้า', 'เล่นเกม 2 ชั่วโมง (ขั้นตอนที่ผิด)', 'แต่งตัวสุภาพ', 'เดินทางไปเรียน'] },
+                { id: 'noodle_bug', title: 'ขั้นตอนการต้มมาม่า', image: '🍜', steps: ['ต้มน้ำร้อนเดือด', 'โยนสบู่ลงไปผสม (ขั้นตอนที่ผิด)', 'ใส่บะหมี่ซองลงไป', 'รอรับประทาน'] }
+            ]
+        };
+
+        // โจทย์ด่าน 3: สัญลักษณ์ผังงานและรูปทรง
+        const flowchartSymbols = [
+            { text: 'Start/Stop', shape: 'วงรี (Oval)' },
+            { text: 'Process', shape: 'สี่เหลี่ยมผืนผ้า (Rectangle)' },
+            { text: 'Decision', shape: 'สี่เหลี่ยมขนมเปียกปูน (Diamond)' },
+            { text: 'Flow Line', shape: 'ลูกศรทิศทาง (Arrow)' },
+            { text: 'Input-Output', shape: 'สี่เหลี่ยมด้านขนาน (Parallelogram)' }
+        ];
+
+        // โจทย์ผังงานล็อกอิน:
+        const flowchartLoginData = [
+            { text: 'จุดเริ่มต้น (Start)', correctIdx: 0, desc: 'Oval' },
+            { text: 'กรอก Username/Password', correctIdx: 1, desc: 'Parallelogram' },
+            { text: 'ตรวจสอบรหัสถูกต้องหรือไม่?', correctIdx: 2, desc: 'Diamond' },
+            { text: 'เข้าสู่หน้าจอหลักสำเร็จ / จบ (End)', correctIdx: 3, desc: 'Rectangle' }
+        ];
+
+        // โจทย์ด่าน 5: Algorithm Battle
+        const battleSituations = [
+            "ระบบโรงอาหารเกิดปัญหาคิวยาวมากในช่วงเวลาพักกลางวัน",
+            "อินเทอร์เน็ตโรงเรียนช้ามากในช่วงเวลาทำรายงานกลุ่มร่วมกัน",
+            "ขยะในห้องเรียนมีจำนวนเยอะล้นถังตลอดเวลา",
+            "ฝนตกหนักตอนเลิกเรียน ทำให้นักเรียนกลับบ้านลำบาก",
+            "ลืมนำสมุดการบ้านวิชาวิทยาการคำนวณมาส่งครูที่โรงเรียน"
+        ];
+
+        // โจทย์ด่าน 6: Mission AI Final
+        const finalTasks = [
+            "เครื่องขายน้ำอัตโนมัติอัจฉริยะ",
+            "ระบบยืม-คืนหนังสือห้องสมุดอัตโนมัติด้วย AI",
+            "นวัตกรรมการทำอาหารเช้าแบบครบวงจร",
+            "ระบบเปิด-ปิดไฟห้องเรียนอัจฉริยะตามปริมาณแสงจริง"
+        ];
+
+        // คอลเลกชันข้อสอบปลายภาค 10 ข้อ
+        const quizBank = [
+            { q: "ข้อใดคือความหมายที่ถูกต้องของ 'อัลกอริทึม'?", a: ["ขั้นตอนการแก้ปัญหาที่เป็นลำดับขั้นตอนชัดเจน", "การใช้โปรแกรมวาดภาพดิจิทัล", "การประกอบชิ้นส่วนคอมพิวเตอร์", "การสนทนาโต้ตอบกับหุ่นยนต์"], c: 0 },
+            { q: "สัญลักษณ์รูป 'วงรี (Oval)' ในผังงานใช้สำหรับทำอะไร?", a: ["ประมวลผลข้อมูล", "เริ่มต้นหรือสิ้นสุดกระบวนการ", "ตัดสินใจเลือกเงื่อนไข", "แสดงการนำเข้าและส่งออกข้อมูล"], c: 1 },
+            { q: "ถ้าเรากำลังคิดค้นขั้นตอนการชงนมผง ขั้นตอนแรกสุดควรเป็นอย่างไร?", a: ["ตักนมผงใส่แก้ว", "คนให้นมผงละลาย", "ต้มน้ำร้อนหรือเทน้ำอุ่นใส่แก้ว", "ปิดฝาขวดนมให้สนิท"], c: 2 },
+            { q: "สัญลักษณ์ 'สี่เหลี่ยมผืนผ้า (Rectangle)' แทนกิจกรรมในรูปแบบใด?", a: ["การนำข้อมูลเข้า", "การตรวจสอบเงื่อนไข", "การทำงานหรือประมวลผล", "การสิ้นสุดการทำงาน"], c: 2 },
+            { q: "หากอัลกอริทึมเกิดข้อผิดพลาด (Bug) เราควรแก้ปัญหาด้วยวิธีการใด?", a: ["ลบระบบทั้งหมดทิ้ง", "ทำตามลำดับขั้นตอนเดิมซ้ำๆ", "สืบหาขั้นที่ทำงานผิดแล้วปรับปรุงใหม่", "ซื้อคอมพิวเตอร์เครื่องใหม่ราคาแพง"], c: 2 },
+            { q: "เมื่อพบสัญลักษณ์ 'สี่เหลี่ยมขนมเปียกปูน (Diamond)' จะมีการทำงานอย่างไร?", a: ["ต้องทำงานวนซ้ำไม่มีที่สิ้นสุด", "จะต้องทำการตัดสินใจตามเงื่อนไข (ใช่/ไม่ใช่)", "ต้องรับข้อมูลเข้าด้วยเสียงเท่านั้น", "ต้องพิมพ์ผลลัพธ์ผ่านเครื่องปริ้นท์"], c: 1 },
+            { q: "การล้างมือ มีขั้นตอนหลักคือ ล้างน้ำเปล่า ถูสบู่ ล้างน้ำเปล่าให้สะอาด เช็ดมือให้แห้ง การเรียงลำดับนี้จัดเป็นเรื่องใด?", a: ["การทำซ้ำ", "การจัดระเบียบชั้นเรียน", "การคิดเชิงอัลกอริทึม", "การทำงานตามใจตัวเอง"], c: 2 },
+            { q: "ข้อใดไม่ใช่ผลประโยชน์ของการคิดอย่างมีขั้นตอน?", a: ["ทำงานได้เร็วขึ้นและข้อผิดพลาดลดลง", "สามารถสื่อสารระบบให้ผู้อื่นเข้าใจได้ง่าย", "ช่วยประหยัดเงินในบัญชีโดยตรงทันที", "ช่วยแก้ปัญหาที่ซับซ้อนได้อย่างเป็นระบบ"], c: 2 },
+            { q: "ลูกศรเชื่อมทิศทาง (Flow Line) มีความสำคัญอย่างไรในผังงาน?", a: ["ระบุว่าต้องใช้พื้นที่กี่เซนติเมตร", "บอกทิศทางกระแสการทำงานจากจุดหนึ่งไปจุดถัดไป", "เพื่อเพิ่มความสวยงามสไตล์ Canva", "บอกจุดสิ้นสุดการทำงานของโปรแกรมทั้งหมด"], c: 1 },
+            { q: "หากต้องการเปิดเครื่องคอมพิวเตอร์เพื่อทำงาน ลำดับการกระทำควรเป็นอย่างไร?", a: ["เปิดสวิตช์หน้าจอ -> กดเปิดเคสคอมพิวเตอร์ -> ป้อนรหัสผ่านผู้ใช้งาน", "ป้อนรหัสผ่าน -> กดเปิดเคส -> เปิดสวิตช์หน้าจอ", "ซื้อคอมพิวเตอร์ใหม่ -> ถอดปลั๊ก -> เปิดสวิตช์", "กดคีย์บอร์ด -> ปล่อยคอมพิวเตอร์ทิ้งไว้"], c: 0 }
+        ];
+
+        let selectedQuestions = [];
+        let currentQuizIdx = 0;
+        let quizTimerInterval = null;
+
+
+        // --- ส่วนที่ 2: ฟังก์ชันควบคุมการสลับหน้าจอ (Core Screens Flow) ---
+        function showScreen(screenId) {
+            // ดำเนินการล้างหน้าจอลอยทับทั้งหมด
+            const screens = [
+                'screen-splash', 'screen-register', 'screen-main-menu', 
+                'screen-game', 'screen-quiz', 'screen-result', 
+                'screen-certificate', 'screen-admin-dashboard'
+            ];
+            screens.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+
+            // แสดงหน้าจอที่ต้องการ
+            const target = document.getElementById(screenId);
+            if (target) {
+                target.classList.remove('hidden');
+                playTapSound();
+            }
+        }
+
+        // เช็ครหัสผ่านเปิดเกม
+        function checkPasscode() {
+            const code = document.getElementById('passcode-input').value;
+            if (code === '2026') {
+                document.getElementById('passcode-error').classList.add('hidden');
+                showScreen('screen-register');
+                randomizeAvatar();
+            } else {
+                playErrorSound();
+                document.getElementById('passcode-error').classList.remove('hidden');
+            }
+        }
+
+        function resetToSplash() {
+            document.getElementById('passcode-input').value = '';
+            showScreen('screen-splash');
+        }
+
+        // ระบบสุ่มอวาตาร์
+        function randomizeAvatar() {
+            const random = avatarsList[Math.floor(Math.random() * avatarsList.length)];
+            currentStudent.avatar = random;
+            document.getElementById('avatar-display').textContent = random;
+            playTapSound();
+        }
+
+        // เริ่มภารกิจหลังสมัคร
+        function startMission() {
+            const name = document.getElementById('student-name').value.trim();
+            const sClass = document.getElementById('student-class').value.trim();
+            const sNo = document.getElementById('student-no').value.trim();
+
+            if (!name || !sClass || !sNo) {
+                playErrorSound();
+                alert('โปรดระบุข้อมูลให้ครบถ้วนก่อนไปต่อด้วยจ้าเด็กๆ!');
+                return;
+            }
+
+            currentStudent.name = name;
+            currentStudent.class = sClass;
+            currentStudent.no = sNo;
+            currentStudent.score = 0;
+            currentStudent.stars = 0;
+            currentStudent.completedMissions = [];
+            currentStudent.startTime = new Date();
+
+            // อัปเดตข้อมูลโปรไฟล์ส่วนหัวในเมนูหลัก
+            document.getElementById('menu-avatar').textContent = currentStudent.avatar;
+            document.getElementById('menu-student-name').textContent = currentStudent.name;
+            document.getElementById('menu-student-class').textContent = 'ชั้นเรียน ' + currentStudent.class;
+            document.getElementById('menu-student-no').textContent = 'เลขที่ ' + currentStudent.no;
+            document.getElementById('menu-score').textContent = currentStudent.stars;
+
+            // บล็อกการสอบรอบสุดท้ายไว้ก่อน
+            updateFinalQuizButtonState();
+
+            showScreen('screen-main-menu');
+        }
+
+        function backToMenu() {
+            document.getElementById('menu-score').textContent = currentStudent.stars;
+            updateFinalQuizButtonState();
+            showScreen('screen-main-menu');
+        }
+
+        // ตรวจสอบความพร้อมและเข้าทำแบบทดสอบ
+        function updateFinalQuizButtonState() {
+            const btn = document.getElementById('btn-final-quiz');
+            const msg = document.getElementById('quiz-locked-msg');
+            
+            if (currentStudent.completedMissions.length >= 6) {
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                btn.classList.add('hover:scale-[1.02]');
+                btn.disabled = false;
+                if (msg) msg.textContent = "🔓 ยอดเยี่ยมมาก! ด่านครบแล้ว ปลดล็อกบททดสอบพร้อมท้าทายแล้ว!";
+            } else {
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                btn.classList.remove('hover:scale-[1.02]');
+                btn.disabled = true;
+                if (msg) msg.textContent = `🔒 ต้องปฏิบัติภารกิจให้ครบทั้ง 6 ด่านก่อน (เสร็จแล้ว ${currentStudent.completedMissions.length}/6 ด่าน)`;
+            }
+        }
+
+
+        // --- ส่วนที่ 3: ระบบหลังบ้านสำหรับครู ---
+        function showTeacherLogin() {
+            document.getElementById('teacher-login-modal').classList.remove('hidden');
+        }
+        function closeTeacherLogin() {
+            document.getElementById('teacher-login-modal').classList.add('hidden');
+        }
+        function submitTeacherLogin() {
+            const user = document.getElementById('admin-user').value;
+            const pass = document.getElementById('admin-pass').value;
+
+            if (user === 'admin' && pass === '1234') {
+                document.getElementById('teacher-login-error').classList.add('hidden');
+                closeTeacherLogin();
+                renderTeacherDashboard();
+                showScreen('screen-admin-dashboard');
+            } else {
+                playErrorSound();
+                document.getElementById('teacher-login-error').classList.remove('hidden');
+            }
+        }
+
+        function exitAdmin() {
+            showScreen('screen-splash');
+        }
+
+        // เจนสถิติหลังบ้านครูด้วย Chart.js และตารางข้อมูล
+        let distributionChartInstance = null;
+        function renderTeacherDashboard() {
+            // อัปเดตข้อมูลผู้ปฏิบัติงาน
+            document.getElementById('stat-total-students').textContent = studentsDatabase.length + ' คน';
+            
+            // คำนวณคะแนนเฉลี่ย
+            let totalQuizScore = 0;
+            let countExcellent = 0; // 8-10 คะแนน
+            let countFair = 0;      // 5-7 คะแนน
+            let countNeedImprove = 0; // 0-4 คะแนน
+
+            studentsDatabase.forEach(s => {
+                totalQuizScore += s.quizScore;
+                if (s.quizScore >= 8) countExcellent++;
+                else if (s.quizScore >= 5) countFair++;
+                else countNeedImprove++;
+            });
+
+            const avg = studentsDatabase.length > 0 ? (totalQuizScore / studentsDatabase.length).toFixed(1) : '0.0';
+            document.getElementById('stat-avg-score').textContent = avg + ' คะแนน';
+
+            // เรนเดอร์ตารางบันทึกคะแนนนักเรียน
+            const tableBody = document.getElementById('student-records-table-body');
+            tableBody.innerHTML = '';
+            studentsDatabase.forEach((student, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-1.5 flex items-center gap-1.5 font-bold">${student.avatar} ${student.name}</td>
+                    <td class="p-1.5">${student.class} / เลขที่ ${student.no}</td>
+                    <td class="p-1.5 text-center text-brandPurple font-black">${student.quizScore}/10</td>
+                    <td class="p-1.5 text-center text-brandYellow">⭐ ${student.stars}</td>
+                    <td class="p-1.5 text-center">
+                        <button onclick="deleteStudent(${index})" class="text-brandPink hover:text-red-600 transition"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // ทำลายแผนภูมิเก่าถ้ามีอยู่แล้ว
+            if (distributionChartInstance) {
+                distributionChartInstance.destroy();
+            }
+
+            // เรนเดอร์แผนภูมิแท่ง Chart.js
+            const ctx = document.getElementById('scoresDistributionChart').getContext('2d');
+            distributionChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['ต้องปรับปรุง (0-4)', 'พอใช้ (5-7)', 'ดีมาก (8-10)'],
+                    datasets: [{
+                        label: 'การกระจายตัวของคะแนนเด็กๆ',
+                        data: [countNeedImprove, countFair, countExcellent],
+                        backgroundColor: ['#FF7EB3', '#FFD166', '#06D6A0'],
+                        borderColor: ['#d4598d', '#dca420', '#04a57b'],
+                        borderWidth: 2,
+                        borderRadius: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+        }
+
+        function deleteStudent(index) {
+            if (confirm('คุณครูแน่ใจใช่ไหมครับว่าจะลบรายชื่อนักเรียนท่านนี้ออก?')) {
+                studentsDatabase.splice(index, 1);
+                renderTeacherDashboard();
+            }
+        }
+
+        // ระบบส่งออกรายงาน CSV รองรับภาษาไทย (UTF-8 BOM)
+        function exportToCSV() {
+            let csvContent = "\uFEFF"; // ป้องกันสัญลักษณ์ภาษาไทยอ่านไม่ออกใน Excel
+            csvContent += "ชื่อ-นามสกุล,ชั้นเรียน,เลขที่,คะแนนสอบ (10),ดาวสะสม,วันที่บันทึก\n";
+            
+            studentsDatabase.forEach(s => {
+                csvContent += `"${s.name}","${s.class}","${s.no}","${s.quizScore}","${s.stars}","${s.date}"\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `รายงานผลสัมฤทธิ์_วิทยาการคำนวณ.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+
+        // --- ส่วนที่ 4: การทำงานของมินิเกมด่านต่างๆ (Missions Engines) ---
+
+        // ข้อมูลสล็อตเกมเรียงลำดับ
+        let currentSelectedSequence = []; // ลำดับที่เลือก
+        let originalOptions = [];         // ตัวเลือกที่กำลังสุ่ม
+        let targetCorrectOrder = [];      // คำตอบจริงที่ถูกต้อง
+
+        // ข้อมูลผังงานด่าน 3
+        let currentFlowchartMatched = 0; // จับคู่ผ่านไปแล้วกี่คู่
+        let userFlowchartSequence = [];   // ลำดับบล็อกที่เด็กเลือกเรียง
+
+        // ข้อมูลตารางด่าน 4 (เขาวงกต)
+        let mazeRobotPos = { r: 0, c: 0 };
+        let mazeStarPos = { r: 2, c: 3 };
+        let mazeBlocks = []; // บล็อกที่เป็นสิ่งกีดขวาง
+        let mazeCommands = []; // คำสั่งเดินทาง
+        let mazeTimer = 45;
+        let mazeTimerId = null;
+
+        // สวิทช์สถานะแสดงปุ่มควบคุมแบบแยกส่วน
+        function showSubmitButtonOnly() {
+            document.getElementById('btn-submit-game').classList.remove('hidden');
+            document.getElementById('btn-next-game').classList.add('hidden');
+            document.getElementById('btn-reset-game').disabled = false;
+            document.getElementById('btn-reset-game').classList.remove('opacity-50');
+            document.getElementById('game-feedback-banner').classList.add('hidden');
+        }
+
+        function showNextButtonOnly() {
+            document.getElementById('btn-submit-game').classList.add('hidden');
+            document.getElementById('btn-next-game').classList.remove('hidden');
+            document.getElementById('btn-reset-game').disabled = true;
+            document.getElementById('btn-reset-game').classList.add('opacity-50');
+        }
+
+        // แบนเนอร์แสดง Feedback ใต้พรีวิวเกม
+        function showGameFeedback(isSuccess, message) {
+            const banner = document.getElementById('game-feedback-banner');
+            banner.classList.remove('hidden', 'bg-green-100', 'text-green-700', 'border-brandGreen', 'bg-red-100', 'text-red-700', 'border-brandPink');
+            
+            if (isSuccess) {
+                banner.classList.add('bg-green-100', 'text-green-700', 'border-2', 'border-brandGreen');
+            } else {
+                banner.classList.add('bg-red-100', 'text-red-700', 'border-2', 'border-brandPink');
+            }
+            banner.innerHTML = message;
+        }
+
+        function enterMission(missionNo) {
+            currentActiveMission = missionNo;
+            currentMissionScore = 100; // ตั้งต้นคะแนนด่าน
+            pendingRewardStars = 0;    // ล้างสถานะแต้มที่รอรับ
+            showScreen('screen-game');
+            showSubmitButtonOnly();
+
+            // รีเซ็ตการซ่อนสไตล์ที่จำเป็น
+            document.getElementById('game-play-sequence').classList.add('hidden');
+            document.getElementById('game-play-flowchart').classList.add('hidden');
+            document.getElementById('game-play-maze').classList.add('hidden');
+            document.getElementById('game-play-battle').classList.add('hidden');
+            document.getElementById('game-play-final').classList.add('hidden');
+            document.getElementById('game-lives-container').classList.add('hidden');
+
+            if (missionNo === 1) {
+                // ด่าน 1: เรียงลำดับขั้นตอนปกติ
+                document.getElementById('game-mission-title').textContent = "ด่านที่ 1 : Step by Step";
+                document.getElementById('game-badge').textContent = "Step Master";
+                document.getElementById('game-instruction').textContent = "แตะเลือกขั้นตอนด้านล่างทีละข้อ เพื่อเรียงลำดับการกระทำจากซ้ายไปขวาให้ถูกต้องเหมาะสม!";
+                
+                // สุ่มโจทย์ด่าน 1
+                const question = taskTypes.m1[Math.floor(Math.random() * taskTypes.m1.length)];
+                setupSequenceGame(question, false);
+            } 
+            else if (missionNo === 2) {
+                // ด่าน 2: หาบั๊ก (ข้อผิดพลาด)
+                document.getElementById('game-mission-title').textContent = "ด่านที่ 2 : Bug Hunter";
+                document.getElementById('game-badge').textContent = "Bug Master";
+                document.getElementById('game-instruction').textContent = "ค้นหาขั้นตอนที่ผิด (Bug) หรือไม่เกี่ยวเนื่องกับเรื่องนี้ แล้วแตะเพื่อสลัดออกให้เรียงลำดับได้ถูกต้องสมบูรณ์!";
+                
+                // ตรวจสอบและแสดงชีวิตผู้เล่น
+                currentMissionLives = 3;
+                currentMissionCombos = 0;
+                document.getElementById('game-lives-container').classList.remove('hidden');
+                updateLivesDisplay();
+
+                // สุ่มโจทย์ด่าน 2
+                const question = taskTypes.m2[Math.floor(Math.random() * taskTypes.m2.length)];
+                setupSequenceGame(question, true);
+            }
+            else if (missionNo === 3) {
+                // ด่าน 3: โลกแห่งผังงาน
+                document.getElementById('game-mission-title').textContent = "ด่านที่ 3 : Flowchart World";
+                document.getElementById('game-badge').textContent = "Flowchart Hero";
+                document.getElementById('game-instruction').textContent = "เคลียร์ภารกิจที่ 1 เพื่อปลดล็อกกิจกรรมจับคู่ แล้วช่วย AI สร้างขั้นตอน Login ที่สมบูรณ์แบบต่อด้านล่างเลย!";
+                setupFlowchartGame();
+            }
+            else if (missionNo === 4) {
+                // ด่าน 4: เขาวงกตคำสั่ง
+                document.getElementById('game-mission-title').textContent = "ด่านที่ 4 : Maze Coding";
+                document.getElementById('game-badge').textContent = "Maze Runner";
+                document.getElementById('game-instruction').textContent = "ป้อนชุดคำสั่งทิศทาง (ขึ้น, ลง, ซ้าย, ขวา) เพื่อบังคับให้หุ่นยนต์เดินทางหาดวงดาวได้ทันเวลากำหนด!";
+                setupMazeGame();
+            }
+            else if (missionNo === 5) {
+                // ด่าน 5: ศึกนักแก้ปัญหา
+                document.getElementById('game-mission-title').textContent = "ด่านที่ 5 : Algorithm Battle";
+                document.getElementById('game-badge').textContent = "Creative Mind";
+                document.getElementById('game-instruction').textContent = "อัจฉริยะคิดค้นวิธีบรรเทาปัญหาเหล่านี้ แล้วอธิบายขั้นตอนวิธีแก้ไขมาให้ครบถ้วนในช่องป้อนด้านล่าง!";
+                setupBattleGame();
+            }
+            else if (missionNo === 6) {
+                // ด่าน 6: ภารกิจพิชิต AI ชิ้นงานสมบูรณ์
+                document.getElementById('game-mission-title').textContent = "ด่านที่ 6 : Mission AI Final";
+                document.getElementById('game-badge').textContent = "ALGORITHM MASTER";
+                document.getElementById('game-instruction').textContent = "นำความรู้ทั้งหมดมาดีไซน์ระบบปฏิบัติการจริง อัลกอริทึม ผังงาน และวิธีการนำเสนอเพื่อครองตำแหน่งใหญ่!";
+                setupFinalGame();
+            }
+        }
+
+        // ====================== ENGINE 1 & 2: Sequence Game ======================
+        function setupSequenceGame(question, isBugHunter = false) {
+            document.getElementById('game-play-sequence').classList.remove('hidden');
+            document.getElementById('task-image').textContent = question.image;
+            document.getElementById('task-title-detail').textContent = question.title;
+
+            // ตั้งค่าข้อมูล
+            if (isBugHunter) {
+                // สำหรับด่านหาบั๊ก: คำตอบคือตัดขั้นตอนที่ไม่ดีออก แล้วเหลือตัวที่เรียงถูก
+                // คัดตัวเลือกปกติ (ไม่มีคำว่า ขั้นตอนที่ผิด)
+                targetCorrectOrder = question.steps.filter(s => !s.includes('(ขั้นตอนที่ผิด)'));
+                originalOptions = [...question.steps]; // ทุกขั้นตอนรวมตัวบั๊กเพื่อลวงผู้เรียน
+            } else {
+                targetCorrectOrder = [...question.correctOrder];
+                originalOptions = [...question.correctOrder];
+            }
+
+            // สุ่มกระจายตัวเลือก (Shuffle)
+            originalOptions.sort(() => Math.random() - 0.5);
+            currentSelectedSequence = [];
+
+            renderSequenceUI();
+        }
+
+        function renderSequenceUI() {
+            // เติมกล่องสล็อตด้านบนแบบไดนามิกตามจำนวนของคำตอบจริง (ด่าน 2 มี 3 สล็อต, ด่าน 1 มี 4 สล็อต)
+            const slotsContainer = document.getElementById('sequence-slots');
+            slotsContainer.innerHTML = '';
+            
+            const totalSlots = targetCorrectOrder.length;
+            
+            // อัปเดตโครงสร้าง Grid คอลัมน์ตามจำนวนของช่องสล็อตจริง
+            slotsContainer.className = `grid gap-1.5 ${totalSlots === 3 ? 'grid-cols-3' : 'grid-cols-4'}`;
+
+            for (let i = 0; i < totalSlots; i++) {
+                const step = currentSelectedSequence[i];
+                const slotDiv = document.createElement('div');
+                slotDiv.className = `border-2 border-dashed ${step ? 'border-brandBlue bg-white text-slate-800' : 'border-slate-300 bg-slate-100/50'} rounded-xl h-14 flex items-center justify-center p-1.5 text-center text-[10px] font-black cursor-pointer shadow-sm transition-all`;
+                if (step) {
+                    slotDiv.textContent = step;
+                    slotDiv.onclick = () => {
+                        // ไม่ให้กดยกเลิกถ้าตอบถูกไปแล้ว
+                        if (pendingRewardStars > 0) return;
+                        removeStepFromSequence(i);
+                    };
+                } else {
+                    slotDiv.innerHTML = `<span class="text-slate-300">${i + 1}</span>`;
+                }
+                slotsContainer.appendChild(slotDiv);
+            }
+
+            // เติมกล่องตัวเลือกที่เด็กสามารถแตะเลือกได้
+            const optionsContainer = document.getElementById('sequence-options');
+            optionsContainer.innerHTML = '';
+            originalOptions.forEach((option) => {
+                const isSelected = currentSelectedSequence.includes(option);
+                const optBtn = document.createElement('button');
+                
+                // ถ้านักเรียนคลิกตัวนี้แล้วจะจางลง
+                optBtn.className = `p-2.5 rounded-xl border-2 text-left text-[10px] font-extrabold shadow-sm transition-all ${
+                    isSelected 
+                    ? 'bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed' 
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-brandBlue'
+                }`;
+                optBtn.textContent = option;
+                if (!isSelected && pendingRewardStars === 0) {
+                    optBtn.onclick = () => addStepToSequence(option);
+                }
+                optionsContainer.appendChild(optBtn);
+            });
+        }
+
+        function addStepToSequence(option) {
+            const totalSlots = targetCorrectOrder.length;
+            if (currentSelectedSequence.length < totalSlots) {
+                playTapSound();
+                currentSelectedSequence.push(option);
+                renderSequenceUI();
+            }
+        }
+
+        function removeStepFromSequence(idx) {
+            playTapSound();
+            currentSelectedSequence.splice(idx, 1);
+            renderSequenceUI();
+        }
+
+        function updateLivesDisplay() {
+            const container = document.getElementById('game-lives-container');
+            let livesStr = '';
+            for (let i = 0; i < 3; i++) {
+                livesStr += i < currentMissionLives ? '❤️' : '🖤';
+            }
+            container.textContent = livesStr;
+        }
+
+        // ====================== ENGINE 3: Flowchart World ======================
+        function setupFlowchartGame() {
+            document.getElementById('game-play-flowchart').classList.remove('hidden');
+            currentFlowchartMatched = 0;
+            userFlowchartSequence = [];
+
+            // 1. เรนเดอร์การจับคู่แบบสุ่มตัวเลือกรูปทรง
+            const matchingContainer = document.getElementById('flowchart-matching');
+            matchingContainer.innerHTML = '';
+            
+            // สุ่มจัดหาตัวสัญลักษณ์และสไลด์ตัวเลือกฝั่งขวา
+            const shuffledSymbols = [...flowchartSymbols].sort(() => Math.random() - 0.5);
+            const shuffledShapes = [...flowchartSymbols].map(s => s.shape).sort(() => Math.random() - 0.5);
+
+            shuffledSymbols.forEach((sym) => {
+                // สร้างกล่องสัญลักษณ์ซ้ายมือ
+                const itemDiv = document.createElement('div');
+                itemDiv.className = "col-span-2 flex flex-col p-2 bg-slate-50 border border-slate-200 rounded-lg text-[10px]";
+                
+                let selectHtml = `<select onchange="checkFlowchartMatch(this, '${sym.text}')" class="mt-1 p-1 rounded border-2 border-slate-200 text-[10px] font-bold text-slate-700 focus:border-brandPurple focus:outline-none bg-white">`;
+                selectHtml += `<option value="">-- เลือกรูปทรงที่นี่ --</option>`;
+                shuffledShapes.forEach(shape => {
+                    selectHtml += `<option value="${shape}">${shape}</option>`;
+                });
+                selectHtml += `</select>`;
+
+                itemDiv.innerHTML = `<span class="font-black text-slate-700">📌 ${sym.text}</span> ${selectHtml}`;
+                matchingContainer.appendChild(itemDiv);
+            });
+
+            // 2. เรนเดอร์ส่วนออกแบบผังงานการเข้าสู่ระบบ
+            renderFlowchartSequenceUI();
+        }
+
+        function checkFlowchartMatch(selectEl, symbolText) {
+            const selectedShape = selectEl.value;
+            const originalObj = flowchartSymbols.find(s => s.text === symbolText);
+            
+            if (originalObj && originalObj.shape === selectedShape) {
+                // ตอบถูก
+                playSuccessSound();
+                selectEl.className = selectEl.className.replace('border-slate-200', 'border-brandGreen');
+                selectEl.style.borderColor = '#06D6A0';
+                selectEl.disabled = true;
+                currentFlowchartMatched++;
+            } else {
+                playErrorSound();
+                selectEl.style.borderColor = '#FF7EB3';
+                setTimeout(() => {
+                    selectEl.style.borderColor = '';
+                    selectEl.value = '';
+                }, 1000);
+            }
+        }
+
+        function renderFlowchartSequenceUI() {
+            // ส่วนสล็อตผังงาน Login ด้านบน
+            const slotsCont = document.getElementById('flowchart-slots');
+            slotsCont.innerHTML = '';
+
+            for (let i = 0; i < 4; i++) {
+                const item = userFlowchartSequence[i];
+                const slot = document.createElement('div');
+                slot.className = `w-44 h-10 border-2 border-dashed ${item ? 'border-brandPurple bg-purple-50 text-brandPurple' : 'border-slate-300 bg-slate-100'} rounded-lg flex items-center justify-center p-1 text-center text-[9px] font-black cursor-pointer transition-all`;
+                
+                if (item) {
+                    slot.innerHTML = `<span class="text-brandPink font-bold mr-1">${item.desc}</span> ${item.text}`;
+                    slot.onclick = () => {
+                        if (pendingRewardStars > 0) return;
+                        removeFlowchartItem(i);
+                    };
+                } else {
+                    slot.innerHTML = `<span class="text-slate-300">ขั้นตอนที่ ${i + 1}</span>`;
+                }
+                slotsCont.appendChild(slot);
+            }
+
+            // ส่วนตัวเลือกด้านล่าง
+            const optCont = document.getElementById('flowchart-options');
+            optCont.innerHTML = '';
+
+            flowchartLoginData.forEach((item) => {
+                const isSelected = userFlowchartSequence.some(el => el.text === item.text);
+                const btn = document.createElement('button');
+                btn.className = `px-2 py-1.5 rounded-lg border text-[9px] font-bold ${
+                    isSelected 
+                    ? 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed' 
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-brandPurple'
+                }`;
+                btn.textContent = item.text;
+                if (!isSelected && pendingRewardStars === 0) {
+                    btn.onclick = () => addFlowchartItem(item);
+                }
+                optCont.appendChild(btn);
+            });
+        }
+
+        function addFlowchartItem(item) {
+            if (userFlowchartSequence.length < 4) {
+                playTapSound();
+                userFlowchartSequence.push(item);
+                renderFlowchartSequenceUI();
+            }
+        }
+
+        function removeFlowchartItem(idx) {
+            playTapSound();
+            userFlowchartSequence.splice(idx, 1);
+            renderFlowchartSequenceUI();
+        }
+
+        // ====================== ENGINE 4: Maze Coding ======================
+        function setupMazeGame() {
+            document.getElementById('game-play-maze').classList.remove('hidden');
+            mazeRobotPos = { r: 0, c: 0 };
+            mazeStarPos = { r: 2, c: 3 };
+            mazeCommands = [];
+            
+            // ตั้งค่าสิ่งกีดขวาง (บล็อกสิ่งกีดขวางในเขาวงกตที่ห้ามเดินชน)
+            mazeBlocks = [
+                { r: 0, c: 2 },
+                { r: 1, c: 1 },
+                { r: 2, c: 1 }
+            ];
+
+            // เซ็ตเวลาถอยหลัง
+            mazeTimer = 45;
+            document.getElementById('maze-timer').textContent = mazeTimer;
+            
+            if (mazeTimerId) clearInterval(mazeTimerId);
+            mazeTimerId = setInterval(() => {
+                if (pendingRewardStars > 0) {
+                    clearInterval(mazeTimerId);
+                    return;
+                }
+                mazeTimer--;
+                document.getElementById('maze-timer').textContent = mazeTimer;
+                if (mazeTimer <= 0) {
+                    clearInterval(mazeTimerId);
+                    playErrorSound();
+                    showGameFeedback(false, "⏰ หมดเวลาแล้วเพื่อนๆ! ลองป้อนชุดคำสั่งและเริ่มใหม่อีกครั้งนะ");
+                }
+            }, 1000);
+
+            renderMazeUI();
+            renderMazeCommands();
+        }
+
+        function renderMazeUI() {
+            const gridContainer = document.getElementById('maze-grid');
+            gridContainer.innerHTML = '';
+
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 4; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = "relative rounded-lg flex items-center justify-center font-extrabold text-lg select-none shadow-sm transition-all ";
+                    
+                    // เพิ่มสีและการตกแต่ง
+                    if (mazeRobotPos.r === r && mazeRobotPos.c === c) {
+                        cell.classList.add('bg-white', 'border-2', 'border-brandBlue', 'bounce-animation');
+                        cell.textContent = '🤖';
+                    } else if (mazeStarPos.r === r && mazeStarPos.c === c) {
+                        cell.classList.add('bg-brandYellow/30', 'border-2', 'border-brandYellow', 'float-animation');
+                        cell.textContent = '⭐';
+                    } else if (mazeBlocks.some(b => b.r === r && b.c === c)) {
+                        cell.classList.add('bg-slate-400', 'text-slate-200');
+                        cell.textContent = '🧱';
+                    } else {
+                        cell.classList.add('bg-white');
+                        cell.textContent = '';
+                    }
+
+                    gridContainer.appendChild(cell);
+                }
+            }
+        }
+
+        function addMazeCommand(dir) {
+            if (pendingRewardStars > 0) return;
+            if (mazeCommands.length < 6) {
+                playTapSound();
+                mazeCommands.push(dir);
+                renderMazeCommands();
+            }
+        }
+
+        function renderMazeCommands() {
+            const list = document.getElementById('maze-commands-list');
+            list.innerHTML = '';
+            
+            mazeCommands.forEach((cmd, index) => {
+                const badge = document.createElement('div');
+                badge.className = "px-2.5 py-1 bg-brandBlue text-white font-black text-[10px] rounded-lg shadow-sm flex items-center gap-1 cursor-pointer";
+                
+                let icon = '';
+                if (cmd === 'UP') icon = '↑';
+                else if (cmd === 'DOWN') icon = '↓';
+                else if (cmd === 'LEFT') icon = '←';
+                else if (cmd === 'RIGHT') icon = '→';
+
+                badge.innerHTML = `${icon} ${cmd}`;
+                badge.onclick = () => {
+                    if (pendingRewardStars > 0) return;
+                    playTapSound();
+                    mazeCommands.splice(index, 1);
+                    renderMazeCommands();
+                };
+                list.appendChild(badge);
+            });
+        }
+
+        // ====================== ENGINE 5: Algorithm Battle ======================
+        function setupBattleGame() {
+            document.getElementById('game-play-battle').classList.remove('hidden');
+            const sit = battleSituations[Math.floor(Math.random() * battleSituations.length)];
+            document.getElementById('battle-situation-title').textContent = `ปัญหา: "${sit}"`;
+            document.getElementById('battle-solution-input').value = '';
+            document.getElementById('battle-solution-input').disabled = false;
+        }
+
+        // ====================== ENGINE 6: Mission AI Final ======================
+        function setupFinalGame() {
+            document.getElementById('game-play-final').classList.remove('hidden');
+            const task = finalTasks[Math.floor(Math.random() * finalTasks.length)];
+            document.getElementById('final-task-title').textContent = `🎯 หัวข้อ: "${task}"`;
+
+            // รีเซ็ตข้อมูลป้อนเข้า
+            document.getElementById('final-steps-input').value = '';
+            document.getElementById('final-present-input').value = '';
+            document.getElementById('final-steps-input').disabled = false;
+            document.getElementById('final-present-input').disabled = false;
+
+            // ตารางผังงานด่าน 6
+            userFlowchartSequence = [];
+            switchFinalTab('steps');
+        }
+
+        function switchFinalTab(tabName) {
+            playTapSound();
+            // ซ่อน/แสดงแท็บ
+            document.getElementById('tab-content-steps').classList.add('hidden');
+            document.getElementById('tab-content-flowchart').classList.add('hidden');
+            document.getElementById('tab-content-present').classList.add('hidden');
+
+            document.getElementById('tab-final-steps').className = "py-1.5 text-[10px] font-black rounded-lg bg-slate-200 text-slate-600";
+            document.getElementById('tab-final-flowchart').className = "py-1.5 text-[10px] font-black rounded-lg bg-slate-200 text-slate-600";
+            document.getElementById('tab-final-present').className = "py-1.5 text-[10px] font-black rounded-lg bg-slate-200 text-slate-600";
+
+            if (tabName === 'steps') {
+                document.getElementById('tab-content-steps').classList.remove('hidden');
+                document.getElementById('tab-final-steps').className = "py-1.5 text-[10px] font-black rounded-lg bg-brandBlue text-white shadow";
+            } else if (tabName === 'flowchart') {
+                document.getElementById('tab-content-flowchart').classList.remove('hidden');
+                document.getElementById('tab-final-flowchart').className = "py-1.5 text-[10px] font-black rounded-lg bg-brandBlue text-white shadow";
+                renderFinalFlowchartUI();
+            } else if (tabName === 'present') {
+                document.getElementById('tab-content-present').classList.remove('hidden');
+                document.getElementById('tab-final-present').className = "py-1.5 text-[10px] font-black rounded-lg bg-brandBlue text-white shadow";
+            }
+        }
+
+        function renderFinalFlowchartUI() {
+            const slotsCont = document.getElementById('final-flowchart-slots');
+            slotsCont.innerHTML = '';
+
+            for (let i = 0; i < 4; i++) {
+                const item = userFlowchartSequence[i];
+                const slot = document.createElement('div');
+                slot.className = `w-40 h-8 border-2 border-dashed ${item ? 'border-brandPurple bg-purple-50 text-brandPurple' : 'border-slate-300 bg-slate-100'} rounded-lg flex items-center justify-center p-1 text-center text-[9px] font-black cursor-pointer transition-all`;
+                if (item) {
+                    slot.innerHTML = `<span class="text-brandPink font-bold mr-1">${item.desc}</span> ${item.text}`;
+                    slot.onclick = () => {
+                        if (pendingRewardStars > 0) return;
+                        userFlowchartSequence.splice(i, 1);
+                        renderFinalFlowchartUI();
+                    };
+                } else {
+                    slot.innerHTML = `<span class="text-slate-300">ขั้นที่ ${i + 1}</span>`;
+                }
+                slotsCont.appendChild(slot);
+            }
+
+            const optCont = document.getElementById('final-flowchart-options');
+            optCont.innerHTML = '';
+
+            const itemsPool = [
+                { text: 'เริ่มต้นระบบ (Start)', desc: 'Oval' },
+                { text: 'อ่านค่า/รับข้อมูลเข้า', desc: 'Parallelogram' },
+                { text: 'ตรวจสอบเงื่อนไขตรวจสอบงาน', desc: 'Diamond' },
+                { text: 'สั่งจ่ายของ/เปิดเครื่องทำงาน', desc: 'Rectangle' },
+                { text: 'แสดงผลการกระทำสำเร็จ (End)', desc: 'Oval' }
+            ];
+
+            itemsPool.forEach(item => {
+                const isSelected = userFlowchartSequence.some(el => el.text === item.text);
+                const btn = document.createElement('button');
+                btn.className = `px-2 py-1 rounded-lg border text-[8px] font-bold ${
+                    isSelected 
+                    ? 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed' 
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-brandPurple'
+                }`;
+                btn.textContent = item.text;
+                if (!isSelected) {
+                    btn.onclick = () => {
+                        if (pendingRewardStars > 0) return;
+                        if (userFlowchartSequence.length < 4) {
+                            playTapSound();
+                            userFlowchartSequence.push(item);
+                            renderFinalFlowchartUI();
+                        }
+                    };
+                }
+                optCont.appendChild(btn);
+            });
+        }
+
+
+        // ==================== RESET & CHECKS ====================
+        function resetCurrentMission() {
+            enterMission(currentActiveMission);
+        }
+
+        // 1. ฟังก์ชันตรวจคำตอบ (ตรวจเช็คเฉลยอย่างเดียว และสลับปุ่มเป็นปุ่ม ด่านถัดไป)
+        function checkCurrentMissionAnswer() {
+            const expectedCount = targetCorrectOrder.length;
+
+            if (currentActiveMission === 1) {
+                if (currentSelectedSequence.length < expectedCount) {
+                    showGameFeedback(false, `❌ โปรดระบุลำดับขั้นตอนให้ครบถ้วนทั้ง ${expectedCount} ขั้นก่อนครับน้องๆ!`);
+                    return;
+                }
+
+                const isCorrect = currentSelectedSequence.every((val, idx) => val === targetCorrectOrder[idx]);
+                if (isCorrect) {
+                    pendingRewardStars = currentMissionScore;
+                    playSuccessSound();
+                    confetti({ particleCount: 80, spread: 60, origin: { y: 0.8 } });
+                    showGameFeedback(true, `🎉 ยอดเยี่ยมมาก! ตรวจคำตอบถูกต้อง ได้รับคะแนนเต็ม ${currentMissionScore} ดาว 🌟`);
+                    showNextButtonOnly();
+                } else {
+                    playErrorSound();
+                    currentMissionScore = Math.max(20, currentMissionScore - 20); // ลดแต้มลงทีละ 20
+                    showGameFeedback(false, '❌ อ๊ะ! ลำดับขั้นตอนยังไม่ถูกต้องนะ ลองกดรีเซ็ตแล้วเรียงขั้นตอนใหม่อีกครั้ง');
+                }
+            }
+            else if (currentActiveMission === 2) {
+                // แก้ไขด่านที่ 2 ให้เปรียบเทียบตามขนาดสล็อตจริงที่ถูกต้อง (3 ขั้นตอนหลัก)
+                if (currentSelectedSequence.length < expectedCount) {
+                    showGameFeedback(false, `❌ โปรดเลือกขั้นตอนที่ถูกต้องให้ครบถ้วนทั้ง ${expectedCount} ขั้นตอน! (และละทิ้งขั้นตอนที่เป็น Bug เอาไว้ไม่ต้องไปกดเลือกนะจ๊ะ)`);
+                    return;
+                }
+
+                const isCorrect = currentSelectedSequence.every((val, idx) => val === targetCorrectOrder[idx]);
+                if (isCorrect) {
+                    pendingRewardStars = 100;
+                    playSuccessSound();
+                    confetti({ particleCount: 100, spread: 80 });
+                    showGameFeedback(true, `🎉 ว้าว! สามารถระบุขั้นตอนที่ถูกต้องพร้อมกำจัด Bug ออกไปได้อย่างชาญฉลาด! รับคะแนนสะสม 100 ดาว! 🐛✨`);
+                    showNextButtonOnly();
+                } else {
+                    playErrorSound();
+                    currentMissionLives--;
+                    updateLivesDisplay();
+                    if (currentMissionLives <= 0) {
+                        showGameFeedback(false, '💔 พลังชีวิตหมดลงแล้วจ้า! ลองเริ่มปฏิบัติภารกิจใหม่อีกสักรอบนะ');
+                        setTimeout(() => resetCurrentMission(), 2000);
+                    } else {
+                        showGameFeedback(false, '❌ ลำดับขั้นตอนยังมี Bug ปนเปอยู่ หรือลำดับงานสลับกันนิดหน่อย ลองวิเคราะห์ดูใหม่อีกครั้งครับ');
+                    }
+                }
+            }
+            else if (currentActiveMission === 3) {
+                if (currentFlowchartMatched < 5) {
+                    showGameFeedback(false, '❌ โปรดเลือกจับคู่รูปทรงและชื่อสัญลักษณ์ให้ถูกต้องให้ครบทั้ง 5 ตัวเลือกก่อนครับ!');
+                    return;
+                }
+                if (userFlowchartSequence.length < 4) {
+                    showGameFeedback(false, '❌ โปรดเรียงลำดับ Flowchart การล็อกอินขั้นตอนการทำงานให้สมบูรณ์ทั้ง 4 บล็อก!');
+                    return;
+                }
+
+                // เช็คลำดับการ Login
+                const isSeqCorrect = userFlowchartSequence.every((val, idx) => val.correctIdx === idx);
+                if (isSeqCorrect) {
+                    pendingRewardStars = 100;
+                    playSuccessSound();
+                    confetti({ particleCount: 80 });
+                    showGameFeedback(true, `🎉 แผนผังเชื่อมโยงถูกต้องไร้ที่ติ! รับรางวัล 100 ดาว 🛡️`);
+                    showNextButtonOnly();
+                } else {
+                    playErrorSound();
+                    showGameFeedback(false, '❌ ลำดับผังงานการ Login สลับตำแหน่งกันอยู่ ลองสลับบล็อกผังงานดูใหม่อีกครั้งนะ!');
+                }
+            }
+            else if (currentActiveMission === 4) {
+                if (mazeCommands.length === 0) {
+                    showGameFeedback(false, '❌ โปรดระบุคำสั่งเดินทางอย่างน้อย 1 คำสั่งในการทำงานก่อนกดส่งคำตอบ!');
+                    return;
+                }
+
+                // สั่งการจำลองการเดินจริงทีละขั้น
+                let isCrash = false;
+                let testPos = { ...mazeRobotPos };
+
+                for (let i = 0; i < mazeCommands.length; i++) {
+                    const cmd = mazeCommands[i];
+                    if (cmd === 'UP') testPos.r--;
+                    else if (cmd === 'DOWN') testPos.r++;
+                    else if (cmd === 'LEFT') testPos.c--;
+                    else if (cmd === 'RIGHT') testPos.c++;
+
+                    // ตรวจชนขอบผนัง
+                    if (testPos.r < 0 || testPos.r > 2 || testPos.c < 0 || testPos.c > 3) {
+                        isCrash = true;
+                        break;
+                    }
+                    // ตรวจชนสิ่งกีดขวาง
+                    if (mazeBlocks.some(b => b.r === testPos.r && b.c === testPos.c)) {
+                        isCrash = true;
+                        break;
+                    }
+                }
+
+                if (mazeTimerId) clearInterval(mazeTimerId);
+
+                if (!isCrash && testPos.r === mazeStarPos.r && testPos.c === mazeStarPos.c) {
+                    mazeRobotPos = { ...testPos };
+                    renderMazeUI();
+                    pendingRewardStars = 150; // โบนัสผ่านด่านพิเศษ
+                    playSuccessSound();
+                    confetti({ particleCount: 90, spread: 70 });
+                    showGameFeedback(true, `🎉 พาพี่หุ่นยนต์เดินลัดเลาะผ่านอุปสรรคสำเร็จเก่งมาก! รับ 150 ดาว 🤖⭐`);
+                    showNextButtonOnly();
+                } else {
+                    playErrorSound();
+                    showGameFeedback(false, '❌ หุ่นยนต์ชนขอบทางหรือหยุดทำงานห่างจากเป้าหมายดาวดวงโตไปหน่อย ลองใหม่อีกครั้งครับ!');
+                    setTimeout(() => resetCurrentMission(), 2000);
+                }
+            }
+            else if (currentActiveMission === 5) {
+                const sol = document.getElementById('battle-solution-input').value.trim();
+                if (sol.length < 15) {
+                    showGameFeedback(false, '❌ เขียนแนวทางการแก้ปัญหาให้ยาวและชัดเจนกว่านี้หน่อยนะครับ เพื่อการแก้ปัญหาที่มีผลลัพธ์สูงสุด!');
+                    return;
+                }
+
+                document.getElementById('battle-solution-input').disabled = true;
+                pendingRewardStars = 100;
+                playSuccessSound();
+                confetti({ particleCount: 80 });
+                showGameFeedback(true, `🎉 ไอเดียสุดวิเศษ! ได้รับคะแนนความคิดสร้างสรรค์จาก AI เต็มๆ 100 ดาว 💡`);
+                showNextButtonOnly();
+            }
+            else if (currentActiveMission === 6) {
+                const steps = document.getElementById('final-steps-input').value.trim();
+                const present = document.getElementById('final-present-input').value.trim();
+
+                if (steps.length < 10) {
+                    showGameFeedback(false, '❌ โปรดระบุคำเขียนลำดับขั้นตอนข้อที่ 1-3 ให้ชัดเจนในแท็บแรก!');
+                    switchFinalTab('steps');
+                    return;
+                }
+                if (userFlowchartSequence.length < 4) {
+                    showGameFeedback(false, '❌ โปรดจัดบล็อกทิศทางผังงานเชื่อมต่อระบบให้สมบูรณ์ครบ 4 ข้อในแท็บที่ 2!');
+                    switchFinalTab('flowchart');
+                    return;
+                }
+                if (present.length < 10) {
+                    showGameFeedback(false, '❌ โปรดบรรยายวิธีการส่งต่อและอธิบายชิ้นงานในแท็บนำเสนอด้วยนะครับ!');
+                    switchFinalTab('present');
+                    return;
+                }
+
+                document.getElementById('final-steps-input').disabled = true;
+                document.getElementById('final-present-input').disabled = true;
+
+                pendingRewardStars = 200; // รางวัลสูงสุด
+                playSuccessSound();
+                confetti({ particleCount: 150, spread: 100 });
+                showGameFeedback(true, `🎉 การออกแบบระบบสมบูรณ์ไร้ที่ติ! รับรางวัลใหญ่ 200 ดาว 🏆`);
+                showNextButtonOnly();
+            }
+        }
+
+        // 2. ฟังก์ชันด่านถัดไป (นำแต้มสะสมบวกเข้าโปรไฟล์ บันทึกด่านสำเร็จ และส่งกลับหน้าหลัก)
+        function goToNextMission() {
+            // บวกดาวสะสมเข้าสู่บัญชีนักเรียน
+            currentStudent.stars += pendingRewardStars;
+            
+            // บันทึกความสำเร็จในการเคลียร์ด่านนี้ลงในอาเรย์
+            if (!currentStudent.completedMissions.includes(currentActiveMission)) {
+                currentStudent.completedMissions.push(currentActiveMission);
+            }
+            
+            playTapSound();
+            pendingRewardStars = 0; // เคลียร์สถานะสะสมชั่วคราว
+            
+            // กลับคืนสู่เมนูหลักของระบบ
+            backToMenu();
+        }
+
+
+        // --- ส่วนที่ 5: หน้าจอบททดสอบ 10 ข้อ (Quiz Screen Engine) ---
+        function checkAndGoToQuiz() {
+            if (currentStudent.completedMissions.length < 6) {
+                alert('โปรดสะสมความสำเร็จและเคลียร์ภารกิจทั้ง 6 ด่านก่อน จึงจะมีความรู้พร้อมทำข้อสอบปลายภาคครับ!');
+                return;
+            }
+            
+            // เตรียมสุ่มคำถาม 10 ข้อ
+            selectedQuestions = [...quizBank].sort(() => Math.random() - 0.5);
+            currentQuizIdx = 0;
+            currentStudent.quizScore = 0;
+
+            showScreen('screen-quiz');
+            loadQuizQuestion();
+        }
+
+        function loadQuizQuestion() {
+            if (currentQuizIdx >= 10) {
+                // จบทำข้อสอบทั้งหมด
+                finishQuiz();
+                return;
+            }
+
+            // แสดงหน้าความคืบหน้าปัจจุบัน
+            document.getElementById('quiz-progress-text').textContent = `${currentQuizIdx + 1} / 10`;
+            const percent = ((currentQuizIdx + 1) / 10) * 100;
+            document.getElementById('quiz-progress-bar').style.width = `${percent}%`;
+
+            const currentQ = selectedQuestions[currentQuizIdx];
+            document.getElementById('quiz-question-text').textContent = `ข้อที่ ${currentQuizIdx + 1}: ${currentQ.q}`;
+
+            // ล้างข้อมูล Feedback สีสันเก่า
+            document.getElementById('quiz-feedback').classList.add('hidden');
+
+            // เรนเดอร์คำตอบแบบสุ่มตัวเลือกด้วย
+            for (let i = 0; i < 4; i++) {
+                const optBtn = document.getElementById(`quiz-opt-${i}`);
+                optBtn.className = "w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-brandBlue transition-all font-bold text-xs bg-white text-slate-700 shadow-sm flex items-center justify-between";
+                optBtn.querySelector('span').textContent = currentQ.a[i];
+                optBtn.disabled = false;
+            }
+        }
+
+        function selectQuizOption(selectedIdx) {
+            const currentQ = selectedQuestions[currentQuizIdx];
+            
+            // ปิดการกดเลือกตัวเลือกทั้งหมดชั่วคราว
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`quiz-opt-${i}`).disabled = true;
+            }
+
+            const feedbackDiv = document.getElementById('quiz-feedback');
+            feedbackDiv.classList.remove('hidden');
+
+            if (selectedIdx === currentQ.c) {
+                // ตอบถูก
+                playSuccessSound();
+                document.getElementById(`quiz-opt-${selectedIdx}`).className += " border-brandGreen bg-green-50 text-brandGreen";
+                feedbackDiv.className = "mt-4 text-center font-black text-xs text-brandGreen";
+                feedbackDiv.textContent = "✓ สุดยอดมาก! คำตอบถูกต้องที่สุด 🌟";
+                currentStudent.quizScore++;
+                currentStudent.stars += 50; // โบนัสตอบถูก
+            } else {
+                // ตอบผิด
+                playErrorSound();
+                document.getElementById(`quiz-opt-${selectedIdx}`).className += " border-brandPink bg-pink-50 text-brandPink";
+                document.getElementById(`quiz-opt-${currentQ.c}`).className += " border-brandGreen bg-green-50 text-brandGreen";
+                feedbackDiv.className = "mt-4 text-center font-black text-xs text-brandPink";
+                feedbackDiv.textContent = `✗ อ๊ะ! คำตอบที่ถูกคือ: ${currentQ.a[currentQ.c]}`;
+            }
+
+            // ข้ามไปข้อถัดไปโดยอัตโนมัติภายใน 1.5 วินาที
+            setTimeout(() => {
+                currentQuizIdx++;
+                loadQuizQuestion();
+            }, 1500);
+        }
+
+        function finishQuiz() {
+            // คำนวณเวลาที่ใช้ทั้งหมด
+            const endTime = new Date();
+            const elapsedSeconds = Math.floor((endTime - currentStudent.startTime) / 1000);
+            currentStudent.timeElapsed = elapsedSeconds;
+
+            // บันทึกข้อมูลลงฐานข้อมูลของคุณครู (เซสชัน)
+            const formattedDate = new Date().toLocaleDateString('th-TH', { year: 'numeric', month: '2-digit', day: '2-digit' });
+            studentsDatabase.push({
+                name: currentStudent.name,
+                class: currentStudent.class,
+                no: currentStudent.no,
+                avatar: currentStudent.avatar,
+                score: currentStudent.score,
+                quizScore: currentStudent.quizScore,
+                stars: currentStudent.stars,
+                date: formattedDate
+            });
+
+            // แสดงสรุปผลหน้าจอ
+            document.getElementById('result-score-detail').textContent = `${currentStudent.quizScore} / 10`;
+            document.getElementById('result-stars').textContent = `⭐ ${currentStudent.stars}`;
+            
+            // แสดงเวลาแบบนาทีและวินาที
+            const mins = Math.floor(elapsedSeconds / 60);
+            const secs = elapsedSeconds % 60;
+            document.getElementById('result-time').textContent = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+
+            // ดึงพลุ Confetti อลังการ
+            const duration = 3 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            const interval = setInterval(function() {
+                const timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                const particleCount = 50 * (timeLeft / duration);
+                confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
+                confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
+            }, 250);
+
+            showScreen('screen-result');
+        }
+
+
+        // --- ส่วนที่ 6: เกียรติบัตรพิมพ์ได้ & จัดรูปแบบพิมพ์ ---
+        function goToCertificate() {
+            // กรอกรายละเอียดอัตโนมัติในใบประกาศนียบัตร
+            document.getElementById('cert-student-name').textContent = `${currentStudent.name} (${currentStudent.avatar})`;
+            document.getElementById('cert-score').textContent = `${currentStudent.quizScore} / 10 คะแนน`;
+            
+            // วันที่ปัจจุบันเป็น พ.ศ.
+            const today = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            const dateStr = today.toLocaleDateString('th-TH', options);
+            document.getElementById('cert-date').textContent = dateStr;
+
+            showScreen('screen-certificate');
+        }
+
+        function backToResult() {
+            showScreen('screen-result');
+        }
+
+        function printCertificate() {
+            window.print();
+        }
+
+        // โหลดข้อมูลเริ่มต้นและพร้อมสำหรับการทำงาน
+        window.onload = function() {
+            // เตรียมพร้อมใช้งาน
+            document.getElementById('passcode-input').focus();
+        };
+    </script>
+</body>
+</html>
